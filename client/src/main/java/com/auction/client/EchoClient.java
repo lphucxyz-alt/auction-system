@@ -1,54 +1,29 @@
 package com.auction.client;
+import java.io.*;// reader, wirter, inputstream...
+import java.net.*;//cong cu mang:socket, server socket, inetAdress...
+import java.util.Scanner;//doc input
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
-import java.net.Socket;
-
-/**
- * Echo Client - Gửi tin nhắn đến server và nhận phản hồi.
- */
 public class EchoClient {
+    public static void main(String[] args) throws IOException {
+        try (Socket socket = new Socket("localhost", 5000)) { //try:tự động đóng socket,tao kết nối socket
 
-    private static final String HOST = "localhost";
-    private static final int PORT = 4444;
+            BufferedReader in = new BufferedReader( // công cụ đọc tin nhắn Server gửi về
+                    new InputStreamReader(socket.getInputStream())
+            );
 
-    public static void main(String[] args) {
-        System.out.println("[CLIENT] Đang kết nối đến " + HOST + ":" + PORT + "...");
+            PrintWriter out = new PrintWriter( // gui tin nhan den server
+                    socket.getOutputStream(), true
+            );
 
-        try (
-            // Kết nối đến server
-            Socket socket = new Socket(HOST, PORT);
-            // "Ống" gửi dữ liệu đến server
-            PrintWriter out = new PrintWriter(socket.getOutputStream(), true);
-            // "Ống" đọc dữ liệu từ server trả về
-            BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-            // "Ống" đọc dữ liệu bạn gõ vào từ bàn phím
-            BufferedReader stdIn = new BufferedReader(new InputStreamReader(System.in))
-        ) {
-            System.out.println("[CLIENT] ✅ Đã kết nối!");
-            System.out.println("[CLIENT] 💬 Gõ tin nhắn rồi Enter (gõ 'bye' để thoát):");
-            System.out.println("─────────────────────────────────────");
+            Scanner scanner = new Scanner(System.in);
 
-            String userInput;
-            while ((userInput = stdIn.readLine()) != null) {
-                // Thoát nếu gõ "bye"
-                if ("bye".equalsIgnoreCase(userInput.trim())) {
-                    System.out.println("[CLIENT] 👋 Tạm biệt!");
-                    break;
-                }
+            System.out.println("nhap tin nhan");
+            String message = scanner.nextLine();
 
-                // Gửi tin nhắn đến server
-                out.println(userInput);
+            out.println(message);
 
-                // Đọc phản hồi từ server và in ra
-                String response = in.readLine();
-                System.out.println("[CLIENT] 🔊 Server trả lời: " + response);
-            }
-        } catch (IOException e) {
-            System.err.println("[CLIENT] ❌ Lỗi: " + e.getMessage());
-            System.err.println("[CLIENT] Kiểm tra xem EchoServer đã chạy chưa?");
+            String response = in.readLine();
+            System.out.println("Server tra loi:" + response);
         }
     }
 }

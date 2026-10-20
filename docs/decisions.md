@@ -8,35 +8,56 @@
 * Viec 4: spike/socket-echo
 * Viec 5: feature/client-detail-ui
 
-## 2\. Quy tac dat gia hop le
+# Quyết định thiết kế: Định dạng thông điệp JSON
 
-* Cho cap nhat.
+## 1. Mục đích
 
-## 3\. Dinh dang thong diep JSON qua Socket
+Thống nhất định dạng thông điệp trao đổi giữa Client và Server
+cho chức năng đặt giá trong ứng dụng đấu giá.
 
-* 
-* 2\. Quy tac dat gia hop le
-* Cho cap nhat.
-* 3\. Dinh dang thong diep JSON qua Socket
-* 
-* \---
-* 
-* \## ADR-001: Định dạng thông điệp giữa Client và Server
-* 
-* \### Trạng thái
-* Đề xuất (Proposed) – Việc 4
-* 
-* \### Bối cảnh
-* Client và Server cần trao đổi thông tin với nhau qua Socket. Cần chọn định dạng
-* thông điệp sao cho:
-* \- Dễ đọc, dễ debug
-* \- Dễ mở rộng thêm loại thông điệp mới
-* \- Hỗ trợ tiếng Việt (UTF-8)
-* \- Java có thể serialize/deserialize dễ dàng
-* 
-* \### Quyết định
-* Sử dụng \*\*JSON\*\* làm định dạng thông điệp chính.
-* Mỗi thông điệp có 2 phần:
-* \- `type`: loại thông điệp (BID, LOGIN, GET\_AUCTIONS, ...)
-* \- `payload`: dữ liệu cụ thể (tùy loại)
+## 2. Thông điệp đặt giá
 
+Ví dụ:
+
+{
+  "type": "PLACE_BID",
+  "requestId": "req-001",
+  "auctionId": "auction-001",
+  "userId": "user-001",
+  "amount": 150000
+}
+
+## 3. Ý nghĩa các trường
+
+- type: Loại thông điệp.
+- requestId: Mã yêu cầu để đối chiếu phản hồi.
+- auctionId: Mã phiên đấu giá.
+- userId: Mã người đặt giá.
+- amount: Số tiền đặt giá, tính bằng VND.
+
+## 4. Phản hồi đề xuất
+
+Ví dụ:
+
+{
+  "type": "BID_RESULT",
+  "requestId": "req-001",
+  "success": true,
+  "message": "Dat gia thanh cong"
+}
+
+- type: Loại phản hồi.
+- requestId: Mã yêu cầu tương ứng.
+- success: Kết quả xử lý thành công hay thất bại.
+- message: Nội dung phản hồi.
+
+## 5. Quy ước truyền dữ liệu
+
+Mỗi thông điệp JSON được truyền trên một dòng,
+kết thúc bằng ký tự xuống dòng.
+
+Cách này giúp Client và Server xác định điểm kết thúc
+của từng thông điệp khi giao tiếp qua TCP.
+
+Đây là định dạng đề xuất ban đầu và có thể được điều chỉnh
+theo yêu cầu thực tế của dự án.
