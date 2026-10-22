@@ -2,9 +2,40 @@
 package com.auction.common.model;
 
 public class Vehicle extends Item {
+
+    private long mileage;
+
     public Vehicle(String name, String description,
-                   double startingPrice) {
+                   double startingPrice, long mileage) {
         super(name, description, startingPrice);
+
+        if (mileage < 0) {
+            throw new IllegalArgumentException(
+                    "Mileage cannot be negative");
+        }
+
+        this.mileage = mileage;
+    }
+
+    public long getMileage() {
+        return mileage;
+    }
+
+    public void setMileage(long mileage) {
+        if (mileage < 0) {
+            throw new IllegalArgumentException(
+                    "Mileage cannot be negative");
+        }
+        this.mileage = mileage;
+    }
+
+    @Override
+    public void printInfo() {
+        System.out.println("Type: Vehicle");
+        System.out.println("ID: " + getId());
+        System.out.println("Name: " + getName());
+        System.out.println("Description: " + getDescription());
+        System.out.println("Starting price: " + getStartingPrice());
+        System.out.println("Mileage: " + mileage + " km");
     }
 }
-
