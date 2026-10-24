@@ -12,8 +12,8 @@ Có 3 vai trò: **Bidder** (đặt giá), **Seller** (đăng và quản lý sả
 
 ```mermaid
 flowchart LR
-    Client["Client<br/>JavaFX + FXML (MVC)"] <-->|"Socket, JSON"| Server["Server<br/>Controller, Model, DAO"]
-    Server --> DB[("Dữ liệu")]
+    A[Client JavaFX] -->|Socket JSON| B[Server]
+    B --> C[Dữ liệu]
 ```
 
 ![Sơ đồ lớp](BDN7.drawio.png)
