@@ -2,6 +2,9 @@
 package com.auction.common.model;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.locks.ReentrantLock;
 
 public class Auction extends Entity {
 
@@ -15,7 +18,11 @@ public class Auction extends Entity {
 
     private final Item item;
     private final LocalDateTime startTime;
-    private final LocalDateTime endTime;
+    private LocalDateTime endTime;
+
+    private final ReentrantLock bidLock = new ReentrantLock();
+    private final List<AuctionObserver> observers =
+            new CopyOnWriteArrayList<>();
 
     private double currentPrice;
     private Bidder highestBidder;
@@ -29,8 +36,7 @@ public class Auction extends Entity {
         super();
 
         if (item == null) {
-            throw new IllegalArgumentException(
-                    "Item cannot be null");
+            throw new IllegalArgumentException("Item cannot be null");
         }
 
         if (startTime == null || endTime == null
@@ -58,55 +64,114 @@ public class Auction extends Entity {
     }
 
     public LocalDateTime getEndTime() {
-        return endTime;
+        bidLock.lock();
+        try {
+            return endTime;
+        } finally {
+            bidLock.unlock();
+        }
     }
 
     public double getCurrentPrice() {
-        updateStatus();
-        return currentPrice;
+        bidLock.lock();
+        try {
+            updateStatus();
+            return currentPrice;
+        } finally {
+            bidLock.unlock();
+        }
     }
 
     public Bidder getHighestBidder() {
-        return highestBidder;
+        bidLock.lock();
+        try {
+            return highestBidder;
+        } finally {
+            bidLock.unlock();
+        }
     }
 
     public Status getStatus() {
-        updateStatus();
-        return status;
+        bidLock.lock();
+        try {
+            updateStatus();
+            return status;
+        } finally {
+            bidLock.unlock();
+        }
+    }
+
+    public void addObserver(AuctionObserver observer) {
+        if (observer == null) {
+            throw new IllegalArgumentException("Observer cannot be null");
+        }
+        observers.add(observer);
+    }
+
+    public void removeObserver(AuctionObserver observer) {
+        observers.remove(observer);
     }
 
     public void placeBid(Bidder bidder, double amount) {
-        updateStatus();
+        BidEvent event;
 
-        if (bidder == null) {
-            throw new IllegalArgumentException(
-                    "Bidder cannot be null");
+        bidLock.lock();
+        try {
+            updateStatus();
+
+            if (bidder == null) {
+                throw new IllegalArgumentException("Bidder cannot be null");
+            }
+
+            if (status != Status.RUNNING) {
+                throw new IllegalStateException("Auction is not running");
+            }
+
+            if (!Double.isFinite(amount) || amount <= currentPrice) {
+                throw new IllegalArgumentException(
+                        "Bid must be higher than the current price");
+            }
+
+            double previousPrice = currentPrice;
+            currentPrice = amount;
+            highestBidder = bidder;
+
+            event = new BidEvent(
+                    this, bidder, amount, previousPrice, LocalDateTime.now());
+        } finally {
+            bidLock.unlock();
         }
 
-        if (status != Status.RUNNING) {
-            throw new IllegalStateException(
-                    "Auction is not running");
-        }
+        notifyObservers(event);
+    }
 
-        if (!Double.isFinite(amount) || amount <= currentPrice) {
-            throw new IllegalArgumentException(
-                    "Bid must be higher than the current price");
+    private void notifyObservers(BidEvent event) {
+        for (AuctionObserver observer : observers) {
+            try {
+                observer.onBidPlaced(event);
+            } catch (RuntimeException exception) {
+                System.getLogger(Auction.class.getName()).log(
+                        System.Logger.Level.ERROR,
+                        "An auction observer failed to process a bid event",
+                        exception);
+            }
         }
-
-        currentPrice = amount;
-        highestBidder = bidder;
     }
 
     public void cancel() {
-        updateStatus();
+        bidLock.lock();
+        try {
+            updateStatus();
 
-        if (status == Status.FINISHED
-                || status == Status.PAID) {
-            throw new IllegalStateException(
-                    "Cannot cancel a finished or paid auction");
+            if (status == Status.FINISHED || status == Status.PAID) {
+                throw new IllegalStateException(
+                        "Cannot cancel a finished or paid auction");
+            }
+
+            status = Status.CANCELED;
+        } finally {
+            bidLock.unlock();
         }
-
-        status = Status.CANCELED;
     }
 
     private void updateStatus() {
@@ -127,4 +192,3 @@ public class Auction extends Entity {
         }
     }
 }
-
