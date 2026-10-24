@@ -1,14 +1,14 @@
 # Online Auction System
 
-Bai tap lon Lap trinh nang cao - He thong dau gia truc tuyen (Java 21, JavaFX, Maven).
+Bài tập lơn Lâp Trình Nâng Cao - Hệ thống đấu giá trực tuyến (Java 21, JavaFX, Maven).
 
-## Yeu cau moi truong
+## Yêu Cầu Môi Trường
 - JDK 21
 - Maven 3.9+
 
-## Build va Test
+## Build và Test
 - Chay lenh: mvn clean install -DskipTests
 - Chay test: mvn test
 
-## Chay Client
-- Chay lenh: cd client && mvn javafx:run
+## Chạy Client
+- Chạy Lệnh: cd client && mvn javafx:run
