@@ -1,4 +1,4 @@
-package common.model;
+package com.auction.common.model;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -11,7 +11,7 @@ public class Auction {
     private LocalDateTime endTime;
     private AuctionStatus status;
     private List<BidTransaction> bidHistory;
-    private Object highestBidder;
+    private Bidder highestBidder;
     private double currentPrice;
     private final ReentrantLock lock;
     public Auction(String id, LocalDateTime startTime, LocalDateTime endTime, double startingPrice) {
@@ -26,7 +26,7 @@ public class Auction {
     public void start() {
         this.status = AuctionStatus.RUNNING;
     }
-    public void placeBid(Object bidder, double amount) throws Exception {
+    public void placeBid(Bidder bidder, double amount) throws Exception {
         lock.lock();
         try {
             if (status != AuctionStatus.RUNNING) {
@@ -54,7 +54,7 @@ public class Auction {
     public void finish() {
         status = AuctionStatus.FINISHED;
     }
-    public Object getHighestBidder() {
+    public Bidder getHighestBidder() {
         return highestBidder;
     }
 }

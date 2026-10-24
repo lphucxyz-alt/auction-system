@@ -1,4 +1,4 @@
-package common.model;
+package com.auction.common.model;
 import java.time.LocalDateTime;
 public class BidTransaction {
     private String id;
