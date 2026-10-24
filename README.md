@@ -24,7 +24,7 @@ Java 21 · JavaFX 21 · Maven (module `common`, `server`, `client`) · JUnit 5 �
 
 ## Cách chạy
 
-Yêu cầu JDK 21 và Maven 3.9+.
+Yêu cầu JDK 21 và Maven 3.8.7+.
 
 ```bash
 mvn clean install -DskipTests   # build
