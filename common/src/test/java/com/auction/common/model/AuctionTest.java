@@ -1,9 +1,5 @@
-package com.auction.common;
+package com.auction.common.model;
 
-import com.auction.common.model.Auction;
-import com.auction.common.model.AuctionClosedException;
-import com.auction.common.model.BidTransaction;
-import com.auction.common.model.InvalidBidException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -65,7 +65,7 @@ public class Auction extends Entity {
         lock.lock();
         try {
             if (this.status != AuctionStatus.OPEN) {
-                throw new IllegalStateException("Chỉ có thể chuyển sang RUNNING từ trạng thái OPEN. Trạng thái hiện tại: " + this.status)''
+                throw new IllegalStateException("Chỉ có thể chuyển sang RUNNING từ trạng thái OPEN. Trạng thái hiện tại: " + this.status);
             }
             this.status = AuctionStatus.RUNNING;
             scheduleAutoCloseLocked();
@@ -110,7 +110,7 @@ public class Auction extends Entity {
             lock.unlock();
         }
     }
-    public void placeBid(Bidder bidder, double amount) throws AuctionClosedException {
+    public void placeBid(Bidder bidder, double amount) throws AuctionClosedException,InvalidBidException {
         if (bidder == null) {
             throw new IllegalArgumentException("Bidder không được null");
         }
