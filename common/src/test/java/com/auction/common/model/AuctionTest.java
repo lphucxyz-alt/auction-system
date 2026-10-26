@@ -51,14 +51,13 @@ public class AuctionTest {
         auction.start();
 
         assertThrows(InvalidBidException.class, () -> auction.placeBid(bidder1, 900.0));
-        assertThrows(InvalidBidException.class, () -> auction.placeBid(bidder1, 1000.0)); // Bằng giá khởi điểm
+        assertThrows(InvalidBidException.class, () -> auction.placeBid(bidder1, 1000.0));
     }
 
     @Test
     @DisplayName("Đặt giá khi phiên chưa RUNNING ném AuctionClosedException")
     void testPlaceBidWhenNotRunning() {
         Auction auction = new Auction(item, LocalDateTime.now(), LocalDateTime.now().plusHours(1));
-        // Chưa start() -> Trạng thái OPEN
         assertThrows(AuctionClosedException.class, () -> auction.placeBid(bidder1, 1500.0));
     }
 
@@ -66,7 +65,6 @@ public class AuctionTest {
     @DisplayName("Chuyển trạng thái sai thứ tự ném IllegalStateException")
     void testInvalidStatusTransition() {
         Auction auction = new Auction(item, LocalDateTime.now(), LocalDateTime.now().plusHours(1));
-        // Đang OPEN không thể sang PAID trực tiếp
         assertThrows(IllegalStateException.class, auction::markPaid);
     }
 
@@ -82,7 +80,7 @@ public class AuctionTest {
             assertEquals(auction, event.getAuction());
             assertEquals(bidder1, event.getBidder());
             assertEquals(1300.0, event.getAmount());
-            assertEquals(1000.0, event.getPreviousPrice()); // Giá trước đó là startingPrice
+            assertEquals(1000.0, event.getPreviousPrice());
         });
 
         auction.placeBid(bidder1, 1300.0);
@@ -106,27 +104,25 @@ public class AuctionTest {
             final int index = i;
             executor.submit(() -> {
                 try {
-                    startLatch.await(); // Đợi tất cả luồng sẵn sàng
+                    startLatch.await();
                     Bidder b = new Bidder("user" + index, "user" + index + "@gmail.com", "pass");
                     double bidAmount = 1000.0 + (index + 1) * 10.0;
                     auction.placeBid(b, bidAmount);
                     successBids.incrementAndGet();
                 } catch (Exception ignored) {
-                    // Lỗi kỳ vọng đối với các luồng bị chậm hơn giá hiện tại
                 } finally {
                     doneLatch.countDown();
                 }
             });
         }
 
-        startLatch.countDown(); // Bắn tín hiệu chạy đồng thời
+        startLatch.countDown();
         boolean completed = doneLatch.await(5, TimeUnit.SECONDS);
         executor.shutdown();
 
         assertTrue(completed, "Các luồng phải hoàn thành trong vòng 5 giây");
         assertTrue(successBids.get() >= 1, "Phải có ít nhất 1 bid thành công");
 
-        // Kiểm tra lịch sử giá tăng dần nghiêm ngặt (không lùi giá)
         List<BidTransaction> history = auction.getBidHistory();
         double lastPrice = 1000.0;
         for (BidTransaction tx : history) {
@@ -134,7 +130,6 @@ public class AuctionTest {
             lastPrice = tx.getAmount();
         }
 
-        // Giá hiện tại phải khớp chính xác với bản ghi bid cuối cùng trong lịch sử
         assertEquals(history.get(history.size() - 1).getAmount(), auction.getCurrentHighestPrice());
     }
 }
