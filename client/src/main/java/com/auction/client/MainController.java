@@ -1,6 +1,6 @@
 package com.auction.client;
 
-import common.model.AuctionStatus;
+import com.auction.common.model.AuctionStatus;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;

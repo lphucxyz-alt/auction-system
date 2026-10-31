@@ -1,4 +1,7 @@
 package com.auction.client;
+
+import com.auction.common.model.AuctionStatus;
+
 public class AuctionViewModel {
         private String itemName;
         private double currentHighestPrice;

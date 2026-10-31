@@ -7,7 +7,7 @@
 <?import javafx.scene.text.Font?>
 
 <VBox alignment="CENTER" spacing="12.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.LoginController">
-    //fx:controller="com.auction.client.LoginController : Giao diện này đc quản lí bởi LoginController
+    <!--fx:controller="com.auction.client.LoginController : Giao diện này đc quản lí bởi LoginController -->
     <padding>
         <Insets bottom="30.0" left="30.0" right="30.0" top="30.0" />
     </padding>
@@ -18,12 +18,12 @@
         </font>
     </Label>
 
-    <TextField fx:id="txtUsername" promptText="Tên đăng nhập" prefWidth="250.0" /> // fx:id="table" định danh để file khác gọi và truyền dữ liệu
+    <TextField fx:id="txtUsername" promptText="Tên đăng nhập" prefWidth="250.0" /> <!-- fx:id="table" định danh để file khác gọi và truyền dữ liệu -->
     <PasswordField fx:id="txtPassword" promptText="Mật khẩu" prefWidth="250.0" />
 
     <Button text="Đăng nhập" onAction="#handleLogin" prefWidth="250.0" style="-fx-background-color: #2196F3; -fx-text-fill: white;" />
     <Button text="Đăng ký tài khoản" onAction="#handleRegister" prefWidth="250.0" />
-    //Button text : nút bấm hiện chữ ...
-    //onAction="#handleLogin" : click vào sẽ gọi hàm handleLogin() ở LoginController
-    //style="-fx-background-color: #2196F3; -fx-text-fill: white : cho nút đó màu (...) và màu background (...)
+    <!--Button text : nút bấm hiện chữ ... -->
+    <!--onAction="#handleLogin" : click vào sẽ gọi hàm handleLogin() ở LoginController -->
+    <!--style="-fx-background-color: #2196F3; -fx-text-fill: white : cho nút đó màu (...) và màu background (...) -->
 </VBox>

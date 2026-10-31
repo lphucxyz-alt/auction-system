@@ -6,18 +6,18 @@
 <?import javafx.scene.text.Font?>
 
 <VBox alignment="TOP_CENTER" spacing="15.0" prefWidth="640.0" prefHeight="400.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.MainController">
- //Layout tổng thể
+ <!--Layout tổng thể -->
     <padding>
-        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" /> //Kcach lề
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" /> <!--Kcach lề -->
     </padding>
 
-    <Label text="DANH SÁCH PHIÊN ĐẤU GIÁ"> //Tiêu đề
+    <Label text="DANH SÁCH PHIÊN ĐẤU GIÁ"> <!--Tiêu đề -->
         <font>
-            <Font name="System Bold" size="16.0" /> // Font chữ và kích cỡ
+            <Font name="System Bold" size="16.0" /> <!-- Font chữ và kích cỡ -->
         </font>
     </Label>
 
-    <TableView fx:id="table" VBox.vgrow="ALWAYS"> // fx:id="table" định danh để MainController gọi và truyền dữ liệu
+    <TableView fx:id="table" VBox.vgrow="ALWAYS"> <!-- fx:id="table" định danh để MainController gọi và truyền dữ liệu -->
         <columns>
             <TableColumn fx:id="itemNameColumn" text="Tên sản phẩm" prefWidth="200.0" />
             <TableColumn fx:id="priceColumn" text="Giá sản phẩm" prefWidth="180.0" />
