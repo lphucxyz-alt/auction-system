@@ -9,7 +9,7 @@ public class BidTransaction extends Entity {
         this.amount = amount;
         this.bidTime = bidTime;
     }
-    public Bidder betBidder() {
+    public Bidder getBidder() {
         return bidder;
     }
     public double getAmount() {
