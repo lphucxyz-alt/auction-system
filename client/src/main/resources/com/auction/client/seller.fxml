@@ -1,0 +1,42 @@
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox alignment="TOP_CENTER" spacing="12.0" prefWidth="680.0" prefHeight="440.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.SellerController">
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+    </padding>
+
+    <Label text="QUẢN LÝ SẢN PHẨM ĐẤU GIÁ (SELLER)">
+        <font>
+            <Font name="System Bold" size="16.0" />
+        </font>
+    </Label>
+
+    <HBox spacing="10.0" alignment="CENTER_LEFT">
+        <TextField fx:id="txtItemName" promptText="Tên sản phẩm" prefWidth="180.0" />
+        <TextField fx:id="txtStartingPrice" promptText="Giá khởi điểm" prefWidth="130.0" />
+        <ComboBox fx:id="cbItemType" promptText="Loại SP" prefWidth="130.0" />
+        <Button text="Thêm sản phẩm" onAction="#handleAddItem" style="-fx-background-color: #4CAF50; -fx-text-fill: white;" />
+        <Button text="Xóa chọn" onAction="#handleRemoveItem" />
+    </HBox>
+
+    <TableView fx:id="sellerTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="colName" text="Tên sản phẩm" prefWidth="240.0" />
+            <TableColumn fx:id="colPrice" text="Giá khởi điểm" prefWidth="180.0" />
+            <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="180.0" />
+        </columns>
+    </TableView>
+
+    <HBox alignment="CENTER_RIGHT">
+        <Button text="Quay lại danh sách đấu giá" onAction="#handleBackToMain" />
+    </HBox>
+</VBox>
