@@ -10,10 +10,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AuctionObserverTest {
     private Auction createRunningAuction() {
-        Seller seller = new Seller("seller1", "seller1@example.com", "hashed_pw");
         Auction auction = new Auction(
                 new Electronics("Laptop", "Test laptop", 100.0, 12),
-                seller, LocalDateTime.now().minusMinutes(1), LocalDateTime.now().plusMinutes(10));
+                LocalDateTime.now().minusMinutes(1), LocalDateTime.now().plusMinutes(10));
         auction.start();
         return auction;
     }
