@@ -52,7 +52,7 @@ public class Auction extends Entity {
             lock.unlock();
         }
     }
-    public void removerObserver(AuctionObserver observer) {
+    public void removeObserver(AuctionObserver observer) {
         if (observer == null) return;
         lock.lock();
         try {
