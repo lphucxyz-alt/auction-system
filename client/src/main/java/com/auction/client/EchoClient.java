@@ -9,28 +9,33 @@ import java.util.Scanner;
 
 public class EchoClient {
     public static void main(String[] args) throws IOException {
-        try (Socket socket = new Socket("localhost", 5000)) { // tao ket noi socket
+        try (Socket socket = new Socket("localhost", 5000)) {
 
-            BufferedReader in = new BufferedReader( // cong cu doc tin nhan Server gui ve
+            BufferedReader in = new BufferedReader(
                     new InputStreamReader(socket.getInputStream())
             );
 
-            PrintWriter out = new PrintWriter( // gui tin nhan den server
+            PrintWriter out = new PrintWriter(
                     socket.getOutputStream(), true
             );
 
             Scanner scanner = new Scanner(System.in);
 
             System.out.println("Nhap tin nhan (go 'exit' de thoat):");
-            while (true) { // gui nhieu dong tren cung 1 ket noi
+
+            // ===== VÒNG LẶP =====
+            while (true) {
                 String message = scanner.nextLine();
+
                 if (message.equalsIgnoreCase("exit")) {
-                    break; // thoat khoi vong lap -> try-with-resources tu dong dong socket
+                    break; // thoat vong lap -> try-with-resources dong socket
                 }
+
                 out.println(message);
-                String response = in.readLine(); // cho server tra loi
+                String response = in.readLine();
                 System.out.println("Server tra loi: " + response);
             }
+            // ======================================
         }
     }
 }
