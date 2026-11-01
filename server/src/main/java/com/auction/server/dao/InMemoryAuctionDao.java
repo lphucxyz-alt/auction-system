@@ -1,9 +1,13 @@
 package com.auction.server.dao;
+
 import com.auction.common.model.Auction;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class InMemoryAuctionDao implements AuctionDao {
-    private Map<String, Auction> storage = new HashMap<>();
+    private final Map<String, Auction> storage = new ConcurrentHashMap<>();
 
     @Override
     public void save(Auction auction) {

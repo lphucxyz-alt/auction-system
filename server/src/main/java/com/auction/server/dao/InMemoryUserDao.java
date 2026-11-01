@@ -1,10 +1,13 @@
 package com.auction.server.dao;
+
 import com.auction.common.model.User;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class InMemoryUserDao implements UserDao {
-    // Dùng Map để lưu cho nhanh, key là username
-    private Map<String, User> storage = new HashMap<>();
+    private final Map<String, User> storage = new ConcurrentHashMap<>();
 
     @Override
     public void save(User user) {
@@ -12,8 +15,15 @@ public class InMemoryUserDao implements UserDao {
     }
 
     @Override
+    public boolean saveIfAbsent(User user) {
+        return storage.putIfAbsent(user.getUsername().toLowerCase(), user) == null;
+    }
+
+    @Override
     public User findByUsername(String username) {
-        // Trả về null nếu không tìm thấy
+        if (username == null) {
+            return null;
+        }
         return storage.get(username.toLowerCase());
     }
 
@@ -24,6 +34,9 @@ public class InMemoryUserDao implements UserDao {
 
     @Override
     public boolean existsByUsername(String username) {
+        if (username == null) {
+            return false;
+        }
         return storage.containsKey(username.toLowerCase());
     }
 }
