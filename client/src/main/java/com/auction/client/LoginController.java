@@ -6,35 +6,48 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
+
 import java.io.IOException;
 
 public class LoginController {
-
-    @FXML private TextField txtUsername; // @FXML dùng để liên kết đến ấy cái file .fxml ở phần resource ở dưới
-    @FXML private PasswordField txtPassword; //TextField dùng để nhập tên tkh còn PasswordField kế thừa từ TextField nhưng ẩn kí tự thành dấu (.)
+    @FXML private TextField txtUsername;
+    @FXML private PasswordField txtPassword;
 
     @FXML
     private void handleLogin(ActionEvent event) {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("main.fxml")); // Tìm đg dẫn. FXMLLoader dùng đọc file .fxml
-            Parent mainRoot = loader.load();
-            //loader.load() đọc file .fxml --> tạo ra mấy cái nút bấm, khung, ô đăng nhập,...
-            //Parent là abstract class cha chứa tất cả các bố cục ( nút,khung,...)
+            String user = txtUsername.getText() != null ? txtUsername.getText().trim() : "";
+            String fxml = user.equalsIgnoreCase("seller") ? "seller.fxml" : "main.fxml";
+            String title = user.equalsIgnoreCase("seller")
+                    ? "Online Auction System - Quản lý sản phẩm (Seller)"
+                    : "Online Auction System - Danh sách đấu giá";
+            Parent root = FXMLLoader.load(getClass().getResource(fxml));
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            //event.getSource() : tìm nguồn gây ra sự kiện (VD: A click vào button --> trả về button đó)
-            stage.setScene(new Scene(mainRoot, 640, 400));
-            stage.setTitle("Online Auction System - Danh sách đấu giá");
+            stage.setScene(new Scene(root, 680, 440));
+            stage.setTitle(title);
             stage.show();
         } catch (IOException e) {
-            System.out.println("Error: "+e.getMessage());
+            System.out.println("Error: " + e.getMessage());
         }
     }
 
     @FXML
     private void handleRegister(ActionEvent event) {
-        System.out.println(); // Tuần 7 chỉ ms đến đăng nhập th
+        String user = txtUsername.getText() != null ? txtUsername.getText().trim() : "";
+        String pass = txtPassword.getText() != null ? txtPassword.getText() : "";
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Đăng ký tài khoản");
+        alert.setHeaderText(null);
+        if (user.isEmpty() || pass.length() < 6) {
+            alert.setAlertType(Alert.AlertType.WARNING);
+            alert.setContentText("Vui lòng nhập tên đăng nhập và mật khẩu từ 6 ký tự trở lên!");
+        } else {
+            alert.setContentText("Đăng ký thành công tài khoản: " + user + ". Bạn có thể bấm Đăng nhập!");
+        }
+        alert.showAndWait();
     }
 }
