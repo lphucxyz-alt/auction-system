@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox alignment="TOP_CENTER" spacing="12.0" prefWidth="680.0" prefHeight="460.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.MainController">
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+    </padding>
+
+    <Label text="DANH SÁCH PHIÊN ĐẤU GIÁ">
+        <font>
+            <Font name="System Bold" size="18.0" />
+        </font>
+    </Label>
+
+    <TableView fx:id="table" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="itemNameColumn" text="Tên sản phẩm" prefWidth="240.0" />
+            <TableColumn fx:id="priceColumn" text="Giá hiện tại (VNĐ)" prefWidth="200.0" />
+            <TableColumn fx:id="statusColumn" text="Trạng thái" prefWidth="180.0" />
+        </columns>
+    </TableView>
+
+    <HBox spacing="10.0" alignment="CENTER_LEFT">
+        <TextField fx:id="txtBidAmount" promptText="Nhập mức giá muốn đặt..." prefWidth="220.0" />
+        <Button text="Đặt giá" onAction="#handlePlaceBid" style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-font-weight: bold;" />
+        <Label fx:id="lblMessage" text="Chọn một phiên RUNNING để đặt giá" style="-fx-text-fill: #555555;" />
+    </HBox>
+</VBox>

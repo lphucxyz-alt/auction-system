@@ -2,13 +2,16 @@ package com.auction.common.model;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.concurrent.*;
-        import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -16,12 +19,12 @@ class ConcreteItem extends Item {
     public ConcreteItem(String name, String description, double startingPrice) {
         super(name, description, startingPrice);
     }
+
     @Override
     public void printInfo() {}
 }
 
 public class AuctionTest {
-
     private Item item;
     private Bidder bidder1;
 
@@ -36,7 +39,6 @@ public class AuctionTest {
     void testPlaceValidBid() throws Exception {
         Auction auction = new Auction(item, LocalDateTime.now(), LocalDateTime.now().plusHours(1));
         auction.start();
-
         auction.placeBid(bidder1, 1200.0);
 
         assertEquals(1200.0, auction.getCurrentHighestPrice());
@@ -51,46 +53,89 @@ public class AuctionTest {
         auction.start();
 
         assertThrows(InvalidBidException.class, () -> auction.placeBid(bidder1, 900.0));
-        assertThrows(InvalidBidException.class, () -> auction.placeBid(bidder1, 1000.0)); // Bằng giá khởi điểm
+        assertThrows(InvalidBidException.class, () -> auction.placeBid(bidder1, 1000.0));
     }
 
     @Test
     @DisplayName("Đặt giá khi phiên chưa RUNNING ném AuctionClosedException")
     void testPlaceBidWhenNotRunning() {
         Auction auction = new Auction(item, LocalDateTime.now(), LocalDateTime.now().plusHours(1));
-        // Chưa start() -> Trạng thái OPEN
         assertThrows(AuctionClosedException.class, () -> auction.placeBid(bidder1, 1500.0));
     }
 
     @Test
-    @DisplayName("Chuyển trạng thái sai thứ tự ném IllegalStateException")
-    void testInvalidStatusTransition() {
+    @DisplayName("Chuyển trạng thái hợp lệ OPEN -> RUNNING -> FINISHED -> PAID")
+    void testValidStatusTransitionsToPaid() throws Exception {
         Auction auction = new Auction(item, LocalDateTime.now(), LocalDateTime.now().plusHours(1));
-        // Đang OPEN không thể sang PAID trực tiếp
-        assertThrows(IllegalStateException.class, auction::markPaid);
+        assertEquals(AuctionStatus.OPEN, auction.getStatus());
+
+        auction.start();
+        assertEquals(AuctionStatus.RUNNING, auction.getStatus());
+
+        auction.placeBid(bidder1, 1200.0);
+        auction.finish();
+        assertEquals(AuctionStatus.FINISHED, auction.getStatus());
+        assertEquals(bidder1, auction.getWinner());
+
+        auction.markPaid();
+        assertEquals(AuctionStatus.PAID, auction.getStatus());
     }
 
     @Test
-    @DisplayName("Observer nhận đúng BidEvent (với previousPrice và auction) khi đặt giá")
+    @DisplayName("Chuyển trạng thái sai thứ tự và hủy phiên")
+    void testInvalidStatusTransitionAndCancel() {
+        Auction auction = new Auction(item, LocalDateTime.now(), LocalDateTime.now().plusHours(1));
+        assertThrows(IllegalStateException.class, auction::markPaid);
+
+        auction.start();
+        assertThrows(IllegalStateException.class, auction::start);
+
+        auction.finish();
+        auction.markPaid();
+        assertThrows(IllegalStateException.class, auction::cancel);
+
+        Auction cancelable = new Auction(item, LocalDateTime.now(), LocalDateTime.now().plusHours(1));
+        cancelable.cancel();
+        assertEquals(AuctionStatus.CANCELED, cancelable.getStatus());
+    }
+
+    @Test
+    @DisplayName("Tự động đóng phiên khi hết giờ và từ chối bid sau endTime")
+    void testAutoCloseOnExpirationAndRejectLateBid() throws Exception {
+        LocalDateTime start = LocalDateTime.now().minusSeconds(1);
+        LocalDateTime end = LocalDateTime.now().plusNanos(150_000_000L);
+        Auction auction = new Auction(item, start, end);
+        auction.start();
+        auction.placeBid(bidder1, 1100.0);
+
+        Thread.sleep(300);
+
+        assertEquals(AuctionStatus.FINISHED, auction.getStatus());
+        assertEquals(bidder1, auction.getWinner());
+        assertThrows(AuctionClosedException.class, () -> auction.placeBid(bidder1, 1300.0));
+    }
+
+    @Test
+    @DisplayName("Observer nhận đúng BidEvent kèm version tăng dần")
     void testObserverNotifiedWithNewBidEvent() throws Exception {
         Auction auction = new Auction(item, LocalDateTime.now(), LocalDateTime.now().plusHours(1));
         auction.start();
 
         AtomicInteger notifiedCount = new AtomicInteger(0);
         auction.addObserver(event -> {
-            notifiedCount.incrementAndGet();
+            int c = notifiedCount.incrementAndGet();
             assertEquals(auction, event.getAuction());
             assertEquals(bidder1, event.getBidder());
-            assertEquals(1300.0, event.getAmount());
-            assertEquals(1000.0, event.getPreviousPrice()); // Giá trước đó là startingPrice
+            assertEquals(c, event.getVersion());
         });
 
         auction.placeBid(bidder1, 1300.0);
-        assertEquals(1, notifiedCount.get());
+        auction.placeBid(bidder1, 1400.0);
+        assertEquals(2, notifiedCount.get());
     }
 
     @RepeatedTest(value = 100, name = "Kiểm thử đa luồng lần {currentRepetition}/100")
-    @DisplayName("50 luồng đặt giá đồng thời không bị lost update hoặc lùi giá")
+    @DisplayName("50 luồng đặt giá đồng thời không bị lost update, giá cuối luôn là 1500.0")
     void testConcurrentBidding100Runs() throws InterruptedException {
         int threadCount = 50;
         Auction auction = new Auction(item, LocalDateTime.now(), LocalDateTime.now().plusHours(1));
@@ -99,34 +144,33 @@ public class AuctionTest {
         ExecutorService executor = Executors.newFixedThreadPool(threadCount);
         CountDownLatch startLatch = new CountDownLatch(1);
         CountDownLatch doneLatch = new CountDownLatch(threadCount);
-
         AtomicInteger successBids = new AtomicInteger(0);
 
         for (int i = 0; i < threadCount; i++) {
             final int index = i;
             executor.submit(() -> {
                 try {
-                    startLatch.await(); // Đợi tất cả luồng sẵn sàng
+                    startLatch.await();
                     Bidder b = new Bidder("user" + index, "user" + index + "@gmail.com", "pass");
                     double bidAmount = 1000.0 + (index + 1) * 10.0;
                     auction.placeBid(b, bidAmount);
                     successBids.incrementAndGet();
-                } catch (Exception ignored) {
-                    // Lỗi kỳ vọng đối với các luồng bị chậm hơn giá hiện tại
+                } catch (InvalidBidException | AuctionClosedException ignored) {
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
                 } finally {
                     doneLatch.countDown();
                 }
             });
         }
 
-        startLatch.countDown(); // Bắn tín hiệu chạy đồng thời
+        startLatch.countDown();
         boolean completed = doneLatch.await(5, TimeUnit.SECONDS);
         executor.shutdown();
 
         assertTrue(completed, "Các luồng phải hoàn thành trong vòng 5 giây");
         assertTrue(successBids.get() >= 1, "Phải có ít nhất 1 bid thành công");
 
-        // Kiểm tra lịch sử giá tăng dần nghiêm ngặt (không lùi giá)
         List<BidTransaction> history = auction.getBidHistory();
         double lastPrice = 1000.0;
         for (BidTransaction tx : history) {
@@ -134,7 +178,8 @@ public class AuctionTest {
             lastPrice = tx.getAmount();
         }
 
-        // Giá hiện tại phải khớp chính xác với bản ghi bid cuối cùng trong lịch sử
+        assertEquals(1500.0, auction.getCurrentHighestPrice());
+        assertEquals("user49", auction.getCurrentLeader().getUsername());
         assertEquals(history.get(history.size() - 1).getAmount(), auction.getCurrentHighestPrice());
     }
 }
