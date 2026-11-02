@@ -22,7 +22,17 @@ public class Auction extends Entity {
     private Bidder winner;
     private final List<AuctionObserver> observers;
     private final ReentrantLock lock;
-    private static final ScheduledExecutorService autoCloseScheduler = Executors.newScheduledThreadPool(Runtime.getRuntime().availableProcessors());
+    private long bidVersion;
+
+    private static final ScheduledExecutorService autoCloseScheduler =
+            Executors.newScheduledThreadPool(
+                    Runtime.getRuntime().availableProcessors(),
+                    r -> {
+                        Thread t = new Thread(r, "auction-auto-close");
+                        t.setDaemon(true);
+                        return t;
+                    });
+
     public Auction(Item item, LocalDateTime startTime, LocalDateTime endTime) {
         super();
         if (item == null || startTime == null || endTime == null) {
@@ -40,7 +50,9 @@ public class Auction extends Entity {
         this.bidHistory = new ArrayList<>();
         this.observers = new ArrayList<>();
         this.lock = new ReentrantLock();
+        this.bidVersion = 0L;
     }
+
     public void addObserver(AuctionObserver observer) {
         if (observer == null) return;
         lock.lock();
@@ -52,7 +64,8 @@ public class Auction extends Entity {
             lock.unlock();
         }
     }
-    public void removerObserver(AuctionObserver observer) {
+
+    public void removeObserver(AuctionObserver observer) {
         if (observer == null) return;
         lock.lock();
         try {
@@ -61,6 +74,7 @@ public class Auction extends Entity {
             lock.unlock();
         }
     }
+
     public void start() {
         lock.lock();
         try {
@@ -73,6 +87,7 @@ public class Auction extends Entity {
             lock.unlock();
         }
     }
+
     public void finish() {
         lock.lock();
         try {
@@ -81,13 +96,15 @@ public class Auction extends Entity {
             lock.unlock();
         }
     }
-    private void  finishInternal() {
+
+    private void finishInternal() {
         if (this.status == AuctionStatus.FINISHED || this.status == AuctionStatus.PAID || this.status == AuctionStatus.CANCELED) {
             return;
         }
         this.status = AuctionStatus.FINISHED;
         this.winner = this.currentLeader;
     }
+
     public void markPaid() {
         lock.lock();
         try {
@@ -99,6 +116,7 @@ public class Auction extends Entity {
             lock.unlock();
         }
     }
+
     public void cancel() {
         lock.lock();
         try {
@@ -110,11 +128,12 @@ public class Auction extends Entity {
             lock.unlock();
         }
     }
-    public void placeBid(Bidder bidder, double amount) throws AuctionClosedException,InvalidBidException {
+
+    public void placeBid(Bidder bidder, double amount) throws AuctionClosedException, InvalidBidException {
         if (bidder == null) {
             throw new IllegalArgumentException("Bidder không được null");
         }
-        BidEvent eventToNotify = null;
+        BidEvent eventToNotify;
         lock.lock();
         try {
             if (status != AuctionStatus.RUNNING) {
@@ -124,26 +143,22 @@ public class Auction extends Entity {
                 finishInternal();
                 throw new AuctionClosedException("Phiên đấu giá đã hết thời gian vào lúc " + endTime);
             }
-            if (amount <= currentHighestPrice) {
+            if (!Double.isFinite(amount) || amount <= currentHighestPrice) {
                 throw new InvalidBidException("Giá đặt (" + amount + ") phải lớn hơn hẳn giá hiện tại (" + currentHighestPrice + ")");
             }
             double previousPrice = this.currentHighestPrice;
             this.currentHighestPrice = amount;
             this.currentLeader = bidder;
-            BidTransaction transaction = new BidTransaction(
-                    bidder,
-                    amount,
-                    LocalDateTime.now()
-            );
-            this.bidHistory.add(transaction);
-            eventToNotify = new BidEvent(this, bidder, amount, previousPrice, LocalDateTime.now());
+            LocalDateTime now = LocalDateTime.now();
+            this.bidHistory.add(new BidTransaction(bidder, amount, now));
+            long ver = ++this.bidVersion;
+            eventToNotify = new BidEvent(this, bidder, amount, previousPrice, now, ver);
         } finally {
             lock.unlock();
         }
-        if (eventToNotify != null) {
-            notifyBidObservers(eventToNotify);
-        }
+        notifyBidObservers(eventToNotify);
     }
+
     private void scheduleAutoCloseLocked() {
         long delayMillis = Duration.between(LocalDateTime.now(), endTime).toMillis();
         if (delayMillis <= 0) {
@@ -152,6 +167,7 @@ public class Auction extends Entity {
             autoCloseScheduler.schedule(this::finish, delayMillis, TimeUnit.MILLISECONDS);
         }
     }
+
     private void notifyBidObservers(BidEvent event) {
         List<AuctionObserver> copy;
         lock.lock();
@@ -160,63 +176,42 @@ public class Auction extends Entity {
         } finally {
             lock.unlock();
         }
-        for (AuctionObserver observer: copy) {
+        for (AuctionObserver observer : copy) {
             try {
                 observer.onBidPlaced(event);
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                System.err.println("Observer error: " + e.getMessage());
             }
         }
     }
-    public Item getItem() {
-        return item;
-    }
-    public LocalDateTime getStartTime() {
-        return startTime;
-    }
-    public LocalDateTime getEndTime() {
-        return endTime;
-    }
-    public double getStartingPrice() {
-        return startingPrice;
-    }
+
+    public Item getItem() { return item; }
+    public LocalDateTime getStartTime() { return startTime; }
+    public LocalDateTime getEndTime() { return endTime; }
+    public double getStartingPrice() { return startingPrice; }
+
     public double getCurrentHighestPrice() {
         lock.lock();
-        try {
-            return currentHighestPrice;
-        } finally {
-            lock.unlock();
-        }
+        try { return currentHighestPrice; } finally { lock.unlock(); }
     }
+
     public AuctionStatus getStatus() {
         lock.lock();
-        try {
-            return status;
-        } finally {
-            lock.unlock();
-        }
+        try { return status; } finally { lock.unlock(); }
     }
+
     public Bidder getCurrentLeader() {
         lock.lock();
-        try {
-            return currentLeader;
-        } finally {
-            lock.unlock();
-        }
+        try { return currentLeader; } finally { lock.unlock(); }
     }
+
     public Bidder getWinner() {
         lock.lock();
-        try {
-            return winner;
-        } finally {
-            lock.unlock();
-        }
+        try { return winner; } finally { lock.unlock(); }
     }
+
     public List<BidTransaction> getBidHistory() {
         lock.lock();
-        try {
-            return Collections.unmodifiableList(new ArrayList<>(bidHistory));
-        } finally {
-            lock.unlock();
-        }
+        try { return Collections.unmodifiableList(new ArrayList<>(bidHistory)); } finally { lock.unlock(); }
     }
 }
