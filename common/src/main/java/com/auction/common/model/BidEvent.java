@@ -1,3 +1,4 @@
+
 package com.auction.common.model;
 
 import java.time.LocalDateTime;
@@ -11,15 +12,18 @@ public final class BidEvent {
     private final LocalDateTime timestamp;
     private final long version;
 
+    // Constructor có 5 tham số
     public BidEvent(
             Auction auction,
             Bidder bidder,
             double amount,
             double previousPrice,
             LocalDateTime timestamp) {
+
         this(auction, bidder, amount, previousPrice, timestamp, 0L);
     }
 
+    // Constructor có 6 tham số
     public BidEvent(
             Auction auction,
             Bidder bidder,
@@ -32,8 +36,10 @@ public final class BidEvent {
             throw new IllegalArgumentException(
                     "Auction, bidder and timestamp cannot be null");
         }
+
         if (!Double.isFinite(amount) || !Double.isFinite(previousPrice)) {
-            throw new IllegalArgumentException("Bid prices must be finite");
+            throw new IllegalArgumentException(
+                    "Bid prices must be finite");
         }
 
         this.auction = auction;
