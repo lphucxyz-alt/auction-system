@@ -1,5 +1,6 @@
-
 package com.auction.common.model;
+
+import com.auction.common.util.Money;
 
 public abstract class Item extends Entity {
 
@@ -10,15 +11,13 @@ public abstract class Item extends Entity {
     protected Item(String name, String description, double startingPrice) {
         super();
 
-        if (name == null || name.isBlank()) {
+        if (name == null || name.isBlank() || name.length() > 120
+                || description == null || description.length() > 4000) {
             throw new IllegalArgumentException(
-                    "Item name cannot be empty");
+                    "Tên/mô tả sản phẩm không hợp lệ");
         }
 
-        if (startingPrice < 0 || !Double.isFinite(startingPrice)) {
-            throw new IllegalArgumentException(
-                    "Starting price must be finite and non-negative");
-        }
+        Money.requireValidVnd(startingPrice);
 
         this.name = name;
         this.description = description;

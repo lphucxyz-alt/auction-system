@@ -1,4 +1,3 @@
-
 package com.auction.common.model;
 
 import java.time.LocalDateTime;
@@ -10,6 +9,7 @@ public final class BidEvent {
     private final double amount;
     private final double previousPrice;
     private final LocalDateTime timestamp;
+    private final long version;
 
     public BidEvent(
             Auction auction,
@@ -17,6 +17,16 @@ public final class BidEvent {
             double amount,
             double previousPrice,
             LocalDateTime timestamp) {
+        this(auction, bidder, amount, previousPrice, timestamp, 0L);
+    }
+
+    public BidEvent(
+            Auction auction,
+            Bidder bidder,
+            double amount,
+            double previousPrice,
+            LocalDateTime timestamp,
+            long version) {
 
         if (auction == null || bidder == null || timestamp == null) {
             throw new IllegalArgumentException(
@@ -31,6 +41,7 @@ public final class BidEvent {
         this.amount = amount;
         this.previousPrice = previousPrice;
         this.timestamp = timestamp;
+        this.version = version;
     }
 
     public Auction getAuction() {
@@ -52,5 +63,8 @@ public final class BidEvent {
     public LocalDateTime getTimestamp() {
         return timestamp;
     }
-}
 
+    public long getVersion() {
+        return version;
+    }
+}
