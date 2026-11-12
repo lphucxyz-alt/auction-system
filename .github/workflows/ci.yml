@@ -18,5 +18,14 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Build and run tests
-        run: mvn -B test
+      - name: Build and verify with tests
+        run: mvn -B verify
+      - name: Upload test & coverage reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: auction-validation
+          path: |
+            **/target/surefire-reports/
+            **/target/site/jacoco/
+            **/target/checkstyle-result.xml

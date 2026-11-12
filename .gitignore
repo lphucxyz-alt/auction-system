@@ -6,3 +6,5 @@ target/
 Thumbs.db
 *.log
 /data/
+code_tat_ca_nhanh_*.txt
+*.patch
