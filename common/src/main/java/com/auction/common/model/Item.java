@@ -6,9 +6,9 @@ public abstract class Item extends Entity {
 
     private String name;
     private String description;
-    private double startingPrice;
+    private long startingPrice;
 
-    protected Item(String name, String description, double startingPrice) {
+    protected Item(String name, String description, long startingPrice) {
         super();
 
         if (name == null || name.isBlank() || name.length() > 120
@@ -32,7 +32,7 @@ public abstract class Item extends Entity {
         return description;
     }
 
-    public double getStartingPrice() {
+    public long getStartingPrice() {
         return startingPrice;
     }
 

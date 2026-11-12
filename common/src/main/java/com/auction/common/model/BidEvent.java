@@ -7,8 +7,8 @@ public final class BidEvent {
 
     private final Auction auction;
     private final Bidder bidder;
-    private final double amount;
-    private final double previousPrice;
+    private final long amount;
+    private final long previousPrice;
     private final LocalDateTime timestamp;
     private final long version;
 
@@ -16,8 +16,8 @@ public final class BidEvent {
     public BidEvent(
             Auction auction,
             Bidder bidder,
-            double amount,
-            double previousPrice,
+            long amount,
+            long previousPrice,
             LocalDateTime timestamp) {
 
         this(auction, bidder, amount, previousPrice, timestamp, 0L);
@@ -27,8 +27,8 @@ public final class BidEvent {
     public BidEvent(
             Auction auction,
             Bidder bidder,
-            double amount,
-            double previousPrice,
+            long amount,
+            long previousPrice,
             LocalDateTime timestamp,
             long version) {
 
@@ -37,9 +37,9 @@ public final class BidEvent {
                     "Auction, bidder and timestamp cannot be null");
         }
 
-        if (!Double.isFinite(amount) || !Double.isFinite(previousPrice)) {
+        if (amount < 0 || previousPrice < 0) {
             throw new IllegalArgumentException(
-                    "Bid prices must be finite");
+                    "Bid prices cannot be negative");
         }
 
         this.auction = auction;
@@ -58,11 +58,11 @@ public final class BidEvent {
         return bidder;
     }
 
-    public double getAmount() {
+    public long getAmount() {
         return amount;
     }
 
-    public double getPreviousPrice() {
+    public long getPreviousPrice() {
         return previousPrice;
     }
 

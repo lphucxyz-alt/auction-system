@@ -5,8 +5,12 @@ public class Art extends Item {
 
     private String artist;
 
-    public Art(String name, String description,
-               double startingPrice, String artist) {
+    public Art(
+            String name,
+            String description,
+            long startingPrice,
+            String artist) {
+
         super(name, description, startingPrice);
 
         if (artist == null || artist.isBlank()) {
@@ -26,6 +30,7 @@ public class Art extends Item {
             throw new IllegalArgumentException(
                     "Artist cannot be empty");
         }
+
         this.artist = artist;
     }
 

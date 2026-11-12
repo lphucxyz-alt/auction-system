@@ -1,45 +1,28 @@
-
 package com.auction.common.util;
 
 public final class Money {
-
     public static final long MAX_VND = 1_000_000_000_000_000L;
 
-    private Money() {
-    }
+    private Money() {}
 
     public static long parseVnd(String text) {
-        if (text == null || text.isBlank()) {
-            throw new IllegalArgumentException(
-                    "VND amount cannot be empty");
+        if (text == null || text.trim().isEmpty()) {
+            throw new IllegalArgumentException("Số tiền không được để trống!");
         }
-
-        final long amount;
-
         try {
-            amount = Long.parseLong(text.trim());
+            long val = Long.parseLong(text.trim());
+            if (val <= 0 || val > MAX_VND) {
+                throw new IllegalArgumentException("Số tiền phải nằm trong khoảng 1 đến 1.000.000.000.000.000 VNĐ!");
+            }
+            return val;
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException(
-                    "VND amount must be a whole number", e);
+            throw new IllegalArgumentException("Số tiền không hợp lệ, phải là số nguyên: " + text);
         }
-
-        if (amount <= 0 || amount > MAX_VND) {
-            throw new IllegalArgumentException(
-                    "VND amount must be between 1 and " + MAX_VND);
-        }
-
-        return amount;
     }
 
     public static void requireValidVnd(double value) {
-        if (!Double.isFinite(value)
-                || value <= 0
-                || value > MAX_VND
-                || value != Math.rint(value)) {
-
-            throw new IllegalArgumentException(
-                    "VND amount must be a positive whole number "
-                            + "not greater than " + MAX_VND);
+        if (!Double.isFinite(value) || value <= 0 || value > MAX_VND || value != Math.rint(value)) {
+            throw new IllegalArgumentException("Số tiền phải là số nguyên dương hợp lệ và không vượt quá 10^15 VNĐ!");
         }
     }
 }

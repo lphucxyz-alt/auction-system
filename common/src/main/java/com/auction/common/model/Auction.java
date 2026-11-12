@@ -1,4 +1,7 @@
+
 package com.auction.common.model;
+
+import com.auction.common.util.Money;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -22,10 +25,12 @@ public class Auction extends Entity {
     private final Item item;
     private final LocalDateTime startTime;
     private final LocalDateTime endTime;
-    private final double startingPrice;
+
+    // Sử dụng long để lưu tiền VND nguyên
+    private final long startingPrice;
 
     private AuctionStatus status;
-    private double currentHighestPrice;
+    private long currentHighestPrice;
 
     private final List<BidTransaction> bidHistory;
     private Bidder currentLeader;
@@ -53,10 +58,17 @@ public class Auction extends Entity {
                     "Thời gian kết thúc phải sau thời gian bắt đầu");
         }
 
+        long price = item.getStartingPrice();
+
+        if (price <= 0 || price > Money.MAX_VND) {
+            throw new IllegalArgumentException(
+                    "Giá khởi điểm không hợp lệ: " + price);
+        }
+
         this.item = item;
         this.startTime = startTime;
         this.endTime = endTime;
-        this.startingPrice = item.getStartingPrice();
+        this.startingPrice = price;
 
         this.currentHighestPrice = startingPrice;
         this.status = AuctionStatus.OPEN;
@@ -68,18 +80,22 @@ public class Auction extends Entity {
         this.bidVersion = 0L;
     }
 
+    // Chuyển trạng thái phiên đấu giá thông qua AuctionStatus
+    private void transitionTo(AuctionStatus next) {
+        if (!status.canTransitionTo(next)) {
+            throw new IllegalStateException(
+                    "Không thể chuyển từ " + status + " sang " + next);
+        }
+
+        status = next;
+    }
+
     // Bắt đầu phiên đấu giá
     public void start() {
         lock.lock();
         try {
-            if (status != AuctionStatus.OPEN) {
-                throw new IllegalStateException(
-                        "Chỉ có thể bắt đầu phiên đấu giá từ trạng thái OPEN");
-            }
-
-            status = AuctionStatus.RUNNING;
+            transitionTo(AuctionStatus.RUNNING);
             scheduleAutoCloseLocked();
-
         } finally {
             lock.unlock();
         }
@@ -96,13 +112,17 @@ public class Auction extends Entity {
     }
 
     private void finishInternal() {
+
+        // Không thực hiện lại nếu phiên đã kết thúc
         if (status == AuctionStatus.FINISHED
                 || status == AuctionStatus.PAID
                 || status == AuctionStatus.CANCELED) {
             return;
         }
 
-        status = AuctionStatus.FINISHED;
+        transitionTo(AuctionStatus.FINISHED);
+
+        // Người đặt giá cao nhất trở thành người thắng
         winner = currentLeader;
     }
 
@@ -110,13 +130,7 @@ public class Auction extends Entity {
     public void markPaid() {
         lock.lock();
         try {
-            if (status != AuctionStatus.FINISHED) {
-                throw new IllegalStateException(
-                        "Chỉ có thể chuyển sang PAID từ trạng thái FINISHED");
-            }
-
-            status = AuctionStatus.PAID;
-
+            transitionTo(AuctionStatus.PAID);
         } finally {
             lock.unlock();
         }
@@ -126,25 +140,18 @@ public class Auction extends Entity {
     public void cancel() {
         lock.lock();
         try {
-            if (status == AuctionStatus.FINISHED
-                    || status == AuctionStatus.PAID) {
-                throw new IllegalStateException(
-                        "Không thể hủy phiên đã kết thúc hoặc thanh toán");
-            }
-
             if (status == AuctionStatus.CANCELED) {
                 return;
             }
 
-            status = AuctionStatus.CANCELED;
-
+            transitionTo(AuctionStatus.CANCELED);
         } finally {
             lock.unlock();
         }
     }
 
     // Tham gia đấu giá
-    public void placeBid(Bidder bidder, double amount)
+    public void placeBid(Bidder bidder, long amount)
             throws AuctionClosedException, InvalidBidException {
 
         if (bidder == null) {
@@ -170,15 +177,16 @@ public class Auction extends Entity {
                         "Phiên đấu giá đã hết thời gian");
             }
 
-            if (!Double.isFinite(amount)
-                    || amount <= currentHighestPrice) {
+            // Kiểm tra số tiền đặt giá
+            if (amount <= currentHighestPrice
+                    || amount > Money.MAX_VND) {
 
                 throw new InvalidBidException(
-                        "Giá đặt phải lớn hơn giá hiện tại: "
+                        "Giá đặt không hợp lệ. Giá hiện tại: "
                                 + currentHighestPrice);
             }
 
-            double previousPrice = currentHighestPrice;
+            long previousPrice = currentHighestPrice;
 
             currentHighestPrice = amount;
             currentLeader = bidder;
@@ -201,7 +209,7 @@ public class Auction extends Entity {
             lock.unlock();
         }
 
-        // Thông báo sau khi giải phóng lock
+        // Thông báo Observer sau khi giải phóng lock
         notifyBidObservers(eventToNotify);
     }
 
@@ -209,7 +217,9 @@ public class Auction extends Entity {
     private void scheduleAutoCloseLocked() {
 
         long delayMillis = Duration.between(
-                LocalDateTime.now(), endTime).toMillis();
+                LocalDateTime.now(),
+                endTime
+        ).toMillis();
 
         if (delayMillis <= 0) {
             finishInternal();
@@ -240,7 +250,6 @@ public class Auction extends Entity {
         }
     }
 
-    // Hủy đăng ký Observer
     public void removeObserver(AuctionObserver observer) {
 
         if (observer == null) {
@@ -255,7 +264,6 @@ public class Auction extends Entity {
         }
     }
 
-    // Thông báo cho các Observer khi có bid mới
     private void notifyBidObservers(BidEvent event) {
 
         List<AuctionObserver> observerCopy;
@@ -277,7 +285,6 @@ public class Auction extends Entity {
         }
     }
 
-    // Getter
     public Item getItem() {
         return item;
     }
@@ -290,11 +297,11 @@ public class Auction extends Entity {
         return endTime;
     }
 
-    public double getStartingPrice() {
+    public long getStartingPrice() {
         return startingPrice;
     }
 
-    public double getCurrentHighestPrice() {
+    public long getCurrentHighestPrice() {
         lock.lock();
         try {
             return currentHighestPrice;
@@ -340,8 +347,7 @@ public class Auction extends Entity {
         }
     }
 
-    // Các getter tương thích với tên phương thức ở phiên bản cũ
-    public double getCurrentPrice() {
+    public long getCurrentPrice() {
         return getCurrentHighestPrice();
     }
 
