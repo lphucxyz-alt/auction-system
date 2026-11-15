@@ -2,7 +2,7 @@
 package com.auction.common.model;
 
 public class Art extends Item {
-
+    private static final long serialVersionUID = 1L;
     private String artist;
 
     public Art(

@@ -3,7 +3,7 @@ package com.auction.common.model;
 import com.auction.common.util.Money;
 
 public abstract class Item extends Entity {
-
+    private static final long serialVersionUID = 1L;
     private String name;
     private String description;
     private long startingPrice;
