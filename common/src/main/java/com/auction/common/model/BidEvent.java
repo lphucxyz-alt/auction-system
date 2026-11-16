@@ -10,16 +10,28 @@ public final class BidEvent {
     private final LocalDateTime timestamp;
     private final long version;
 
-    public BidEvent(Auction auction, Bidder bidder, double amount, double previousPrice, LocalDateTime timestamp) {
+    public BidEvent(
+            Auction auction,
+            Bidder bidder,
+            double amount,
+            double previousPrice,
+            LocalDateTime timestamp) {
         this(auction, bidder, amount, previousPrice, timestamp, 0L);
     }
 
-    public BidEvent(Auction auction, Bidder bidder, double amount, double previousPrice, LocalDateTime timestamp, long version) {
+    public BidEvent(
+            Auction auction,
+            Bidder bidder,
+            double amount,
+            double previousPrice,
+            LocalDateTime timestamp,
+            long version) {
         if (auction == null || bidder == null || timestamp == null) {
-            throw new IllegalArgumentException("Auction, bidder and timestamp cannot be null");
+            throw new IllegalArgumentException("Auction, bidder và timestamp không được null");
         }
-        if (!Double.isFinite(amount) || !Double.isFinite(previousPrice)) {
-            throw new IllegalArgumentException("Bid prices must be finite");
+        if (!Double.isFinite(amount) ||
+                !Double.isFinite(previousPrice)) {
+            throw new IllegalArgumentException("Giá đặt phải là số thực hợp lệ");
         }
         this.auction = auction;
         this.bidder = bidder;
@@ -29,10 +41,27 @@ public final class BidEvent {
         this.version = version;
     }
 
-    public Auction getAuction() { return auction; }
-    public Bidder getBidder() { return bidder; }
-    public double getAmount() { return amount; }
-    public double getPreviousPrice() { return previousPrice; }
-    public LocalDateTime getTimestamp() { return timestamp; }
-    public long getVersion() { return version; }
+    public Auction getAuction() {
+        return auction;
+    }
+
+    public Bidder getBidder() {
+        return bidder;
+    }
+
+    public double getAmount() {
+        return amount;
+    }
+
+    public double getPreviousPrice() {
+        return previousPrice;
+    }
+
+    public LocalDateTime getTimestamp() {
+        return timestamp;
+    }
+
+    public long getVersion() {
+        return version;
+    }
 }
