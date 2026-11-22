@@ -100,20 +100,21 @@ public class SellerController {
         }
     }
 
-    @FXML
-    private void handleBackToMain(ActionEvent event) {
-        try {
-            Parent root = FXMLLoader.load(getClass().getResource("main.fxml"));
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            stage.setScene(new Scene(root, 640, 400));
-            stage.setTitle("Online Auction System - Danh sách đấu giá");
-            stage.show();
-        } catch (IOException e) {
-            UiAlerts.show(Alert.AlertType.ERROR, "Lỗi giao diện", "Không thể quay lại màn hình chính: " + e.getMessage());
-        }
+  @FXML
+  private void handleBackToMain(ActionEvent event) {
+    try {
+      Parent root = FXMLLoader.load(getClass().getResource("main.fxml"));
+      Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+      stage.setScene(new Scene(root, 640, 400));
+      stage.setTitle("Online Auction System - Danh sách đấu giá");
+      stage.show();
+    } catch (IOException e) {
+      UiAlerts.show(Alert.AlertType.ERROR, "Lỗi giao diện",
+          "Không thể quay lại màn hình chính: " + e.getMessage());
     }
+  }
 
-    public ObservableList<AuctionViewModel> getSellerItems() {
-        return sellerItems;
-    }
+  public ObservableList<AuctionViewModel> getSellerItems() {
+    return sellerItems;
+  }
 }

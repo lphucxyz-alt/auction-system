@@ -83,22 +83,27 @@ public class AuctionTest {
 
     @Test
     @DisplayName("Chuyển trạng thái sai thứ tự và hủy phiên")
-    void testInvalidStatusTransitionAndCancel() {
+    void testInvalidStatusTransitionAndCancel() throws Exception {
         Auction auction = new Auction(item, LocalDateTime.now(), LocalDateTime.now().plusHours(1));
         assertThrows(IllegalStateException.class, auction::markPaid);
 
         auction.start();
         assertThrows(IllegalStateException.class, auction::start);
 
+        auction.placeBid(bidder1, 1200.0);
         auction.finish();
         auction.markPaid();
         assertThrows(IllegalStateException.class, auction::cancel);
+
+        Auction noWinnerAuction = new Auction(item, LocalDateTime.now(), LocalDateTime.now().plusHours(1));
+        noWinnerAuction.start();
+        noWinnerAuction.finish();
+        assertThrows(AuctionException.class, noWinnerAuction::markPaid);
 
         Auction cancelable = new Auction(item, LocalDateTime.now(), LocalDateTime.now().plusHours(1));
         cancelable.cancel();
         assertEquals(AuctionStatus.CANCELED, cancelable.getStatus());
     }
-
     @Test
     @DisplayName("Tự động đóng phiên khi hết giờ và từ chối bid sau endTime")
     void testAutoCloseOnExpirationAndRejectLateBid() throws Exception {

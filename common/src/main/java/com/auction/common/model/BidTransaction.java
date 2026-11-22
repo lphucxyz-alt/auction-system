@@ -1,21 +1,58 @@
 package com.auction.common.model;
+
+import java.io.Serializable;
+import java.time.Instant;
 import java.time.LocalDateTime;
-public class BidTransaction extends Entity {
-    private final Bidder bidder;
-    private final double amount;
-    private final LocalDateTime bidTime;
-    public BidTransaction(Bidder bidder, double amount, LocalDateTime bidTime) {
-        this.bidder = bidder;
+import java.time.ZoneId;
+
+public final class BidTransaction extends Entity implements
+        Serializable {
+    private static final long serialVersionUID = 1L;
+
+    private final String bidderId;
+    private final transient Bidder bidder;
+    private final long amount;
+    private final Instant time;
+
+    public BidTransaction(String bidderId, long amount, Instant time)
+    {
+        this.bidderId = bidderId != null ? bidderId : "";
+        this.bidder = new Bidder(this.bidderId, "");
         this.amount = amount;
-        this.bidTime = bidTime;
+        this.time = time != null ? time : Instant.now();
     }
+
+    public BidTransaction(Bidder bidder, double amount, LocalDateTime
+            bidTime) {
+        this.bidder = bidder;
+        this.bidderId = bidder != null ? bidder.getUsername() : "";
+        this.amount = (long) amount;
+        this.time = bidTime != null
+                ? bidTime.atZone(ZoneId.systemDefault()).toInstant()
+                : Instant.now();
+    }
+
+    public String getBidderId() {
+        return bidderId;
+    }
+
     public Bidder getBidder() {
-        return bidder;
+        return bidder != null ? bidder : new Bidder(bidderId, "");
     }
-    public double getAmount() {
+
+    public long getAmount() {
         return amount;
     }
+
+    public double getPrice() {
+        return (double) amount;
+    }
+
+    public Instant getTime() {
+        return time;
+    }
+
     public LocalDateTime getBidTime() {
-        return bidTime;
+        return time.atZone(ZoneId.systemDefault()).toLocalDateTime();
     }
 }
