@@ -5,6 +5,8 @@ target/
 .DS_Store
 Thumbs.db
 *.log
-/data/
+data/
+__pycache__/
+*.py[cod]
 code_tat_ca_nhanh_*.txt
 *.patch

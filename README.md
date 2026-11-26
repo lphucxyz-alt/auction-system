@@ -41,13 +41,16 @@ mvn clean install -DskipTests
 # 2. Chạy toàn bộ Unit Tests, Integration Tests (Headless Monocle) và JaCoCo Aggregate
 mvn -B -ntp clean verify
 
-# 3. Kiểm tra ngưỡng độ phủ tổng hợp (>= 60%)
+# 3. Kiểm tra ranh giới kiến trúc module và ngưỡng độ phủ (>= 60%)
+python3 scripts/check_architecture.py
 python3 scripts/check_coverage.py
 
 # Xem báo cáo độ phủ JaCoCo tổng hợp:
 # integration-tests/target/site/jacoco-aggregate/index.html
 
-# 4. Chạy Server & giao diện Client (JavaFX)
-mvn -f server/pom.xml exec:java -Dexec.mainClass="com.auction.server.ServerMain"
-mvn -f client/pom.xml -Dauction.host=127.0.0.1 -Dauction.port=5000 javafx:run
+# 4. Chạy Server (qua Fat JAR) & giao diện Client (JavaFX)
+./scripts/server.sh
+# Hoặc chạy trực tiếp bằng JAR đã đóng gói:
+# java -Dauction.host=127.0.0.1 -Dauction.port=5000 -Dauction.data=data -jar server/target/server-1.0-SNAPSHOT-all.jar
+./scripts/client.sh
 ```
