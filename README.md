@@ -24,10 +24,11 @@ flowchart LR
 ## Công nghệ & Chất lượng mã nguồn
 
 * **Ngôn ngữ & Nền tảng:** Java 21 · JavaFX 21
-* **Quản lý build:** Maven multi-module (`common`, `server`, `client`)
-* **Kiểm thử & Độ phủ (Coverage):** JUnit 5 · JaCoCo Maven Plugin
+* **Quản lý build:** Maven multi-module (`common`, `server`, `client`, `integration-tests`)
+* **Kiểm thử & Độ phủ (Coverage):** JUnit 5 · OpenJFX Monocle (Headless GUI test) · JaCoCo Aggregate (`>= 60%`)
 * **Quy chuẩn mã nguồn:** Google Java Style Guide (Maven Checkstyle Plugin)
-* **Tích hợp liên tục (CI/CD):** GitHub Actions tự động build, verify và lưu trữ báo cáo kiểm thử.
+* **Tài liệu giao thức:** [docs/protocol.md](docs/protocol.md)
+* **Tích hợp liên tục (CI/CD):** GitHub Actions tự động build, chạy test Headless, kiểm tra ngưỡng độ phủ và lưu trữ báo cáo/ảnh chụp màn hình.
 
 ## Cách chạy và kiểm thử
 
@@ -37,14 +38,16 @@ Yêu cầu **JDK 21** và **Maven 3.8.7+**.
 # 1. Build toàn bộ dự án
 mvn clean install -DskipTests
 
-# 2. Chạy toàn bộ Unit Tests và sinh báo cáo JaCoCo Code Coverage
-mvn clean verify
+# 2. Chạy toàn bộ Unit Tests, Integration Tests (Headless Monocle) và JaCoCo Aggregate
+mvn -B -ntp clean verify
 
-# Xem báo cáo độ phủ JaCoCo:
-# common/target/site/jacoco/index.html
-# server/target/site/jacoco/index.html
-# client/target/site/jacoco/index.html
+# 3. Kiểm tra ngưỡng độ phủ tổng hợp (>= 60%)
+python3 scripts/check_coverage.py
 
-# 3. Chạy giao diện Client (JavaFX)
-cd client && mvn javafx:run
+# Xem báo cáo độ phủ JaCoCo tổng hợp:
+# integration-tests/target/site/jacoco-aggregate/index.html
+
+# 4. Chạy Server & giao diện Client (JavaFX)
+mvn -f server/pom.xml exec:java -Dexec.mainClass="com.auction.server.ServerMain"
+mvn -f client/pom.xml -Dauction.host=127.0.0.1 -Dauction.port=5000 javafx:run
 ```

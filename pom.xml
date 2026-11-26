@@ -12,12 +12,15 @@
     <module>common</module>
     <module>server</module>
     <module>client</module>
+    <module>integration-tests</module>
   </modules>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <javafx.version>21.0.7</javafx.version>
     <junit.version>5.11.4</junit.version>
+    <gson.version>2.10.1</gson.version>
+    <monocle.version>21.0.2</monocle.version>
   </properties>
   <dependencyManagement>
     <dependencies>
@@ -32,6 +35,27 @@
         <groupId>com.auction</groupId>
         <artifactId>common</artifactId>
         <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.auction</groupId>
+        <artifactId>server</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.auction</groupId>
+        <artifactId>client</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.google.code.gson</groupId>
+        <artifactId>gson</artifactId>
+        <version>${gson.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.testfx</groupId>
+        <artifactId>openjfx-monocle</artifactId>
+        <version>${monocle.version}</version>
+        <scope>test</scope>
       </dependency>
     </dependencies>
   </dependencyManagement>
