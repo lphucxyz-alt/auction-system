@@ -2,7 +2,9 @@
 
 Bài tập lớn môn **Lập trình nâng cao (`UET.CS2043`)** — Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội (Học kỳ II, 2025–2026).
 
-> **Lưu ý về nhánh Git:** Nhánh `main` lưu trữ tài liệu tổng quan thiết kế, sơ đồ lớp và bản phát hành ổn định cuối kỳ. Toàn bộ mã nguồn đang phát triển và tích hợp hàng tuần hiện nằm trên nhánh **`dev`** (hãy chạy `git checkout dev` sau khi clone để biên dịch và chạy thử).
+**Giảng viên hướng dẫn:** Nguyễn Vũ Bình Dương ([@nguyenvubinhduong](https://github.com/nguyenvubinhduong))
+
+> **Lưu ý về nhánh Git:** Nhánh `main` lưu trữ bản tích hợp ổn định; các tính năng phát triển mới hàng tuần của từng vai được gộp và kiểm thử qua nhánh **`dev`** trước khi đưa lên `main`.
 
 ---
 
@@ -180,10 +182,10 @@ python3 scripts/check_coverage.py
 
 Các thành viên phát triển trên nhánh riêng theo từng vai trò, gộp vào **`dev`** qua Pull Request để CI kiểm tra trước khi chốt lên **`main`**:
 
-| Vai trò | Nhánh công việc | Phạm vi phụ trách |
-|---|---|---|
-| **Vai A** | `feature/domain-model` | Thiết kế OOP, `Entity` / `User` / `Item`, `ItemFactory`, `AuctionManager`, Serialization |
-| **Vai B** | `feature/auction-model` | Logic `Auction`, `BidTransaction`, `ReentrantLock`, `AuctionObserver`, kiểm thử đồng thời |
-| **Vai C** | `spike/socket-echo` | Giao thức JSON Lines (`docs/protocol.md`), `AuctionServer`, `UserService`, `DAO`, `FileStore` |
-| **Vai D** | `feature/client-detail-ui` | Giao diện JavaFX/FXML, lớp mạng Client và đồng bộ hiển thị |
-| **Vai E** | `feature/maven-setup` | Kiến trúc Maven đa module, Shade Fat JAR, Monocle Headless, Checkstyle, JaCoCo, CI/CD & Scripts |
+| Vai trò | Thành viên phụ trách | Nhánh công việc | Phạm vi phụ trách |
+|---|---|---|---|
+| **Vai A** | Vương Ngọc Ánh ([@VuongNgocAnh7070](https://github.com/VuongNgocAnh7070)) | `feature/domain-model` | Thiết kế OOP, Domain Auction (`Entity` / `User` / `Item`), `ItemFactory`, `AuctionManager`, Serialization |
+| **Vai B** | Nguyễn Văn Mạnh ([@Manhnv07](https://github.com/Manhnv07)) | `feature/auction-model` | Mô hình phiên đấu giá (`Auction`, `BidTransaction`), khóa đồng thời `ReentrantLock`, `AuctionObserver` |
+| **Vai C** | Nguyễn Đạt ([@DatNguyen-chan](https://github.com/DatNguyen-chan)) | `spike/socket-echo` | Mạng TCP Socket, giao thức JSON Lines (`docs/protocol.md`), `AuctionServer`, `UserService`, `DAO`, `FileStore` |
+| **Vai D** | Tiến Vinh ([@tienvinhvu02-crypto](https://github.com/tienvinhvu02-crypto)) | `feature/client-detail-ui` | Giao diện người dùng JavaFX/FXML, điều hướng màn hình và kết nối mạng phía Client |
+| **Vai E** | Lê Quang Phúc ([@lphucxyz-alt](https://github.com/lphucxyz-alt)) | `feature/maven-setup` | Thiết kế Biểu đồ lớp (`BDN7.drawio.png`), kiến trúc Maven đa module, Shade Fat JAR, Monocle Headless, Checkstyle, JaCoCo, CI/CD & Scripts |
