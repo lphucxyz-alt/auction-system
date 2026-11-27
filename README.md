@@ -260,8 +260,8 @@ Các thành viên phát triển trên nhánh riêng theo từng vai trò, gộp 
 
 | Vai trò | Thành viên phụ trách | Nhánh công việc | Phạm vi phụ trách |
 |---|---|---|---|
-| **Vai A** | Vương Ngọc Ánh ([@VuongNgocAnh7070](https://github.com/VuongNgocAnh7070)) | `feature/domain-model` | Thiết kế OOP, Domain Auction (`Entity` / `User` / `Item`), `ItemFactory`, `AuctionManager`, Serialization |
-| **Vai B** | Nguyễn Văn Mạnh ([@Manhnv07](https://github.com/Manhnv07)) | `feature/auction-model` | Mô hình phiên đấu giá (`Auction`, `BidTransaction`), khóa đồng thời `ReentrantLock`, `AuctionObserver` |
+| **Vai A** | Ngọc Anh ([@VuongNgocAnh7070](https://github.com/VuongNgocAnh7070)) | `feature/domain-model` | Thiết kế OOP, Domain Auction (`Entity` / `User` / `Item`), `ItemFactory`, `AuctionManager`, Serialization |
+| **Vai B** | Văn Mạnh ([@Manhnv07](https://github.com/Manhnv07)) | `feature/auction-model` | Mô hình phiên đấu giá (`Auction`, `BidTransaction`), khóa đồng thời `ReentrantLock`, `AuctionObserver` |
 | **Vai C** | Nguyễn Đạt ([@DatNguyen-chan](https://github.com/DatNguyen-chan)) | `spike/socket-echo` | Mạng TCP Socket, giao thức JSON Lines (`docs/protocol.md`), `AuctionServer`, `UserService`, `DAO`, `FileStore` |
 | **Vai D** | Tiến Vinh ([@tienvinhvu02-crypto](https://github.com/tienvinhvu02-crypto)) | `feature/client-detail-ui` | Giao diện người dùng JavaFX/FXML, điều hướng màn hình và kết nối mạng phía Client |
-| **Vai E** | Lê Quang Phúc ([@lphucxyz-alt](https://github.com/lphucxyz-alt)) | `feature/maven-setup` | Thiết kế Biểu đồ lớp (`BDN7.drawio.png`), kiến trúc Maven đa module, Shade Fat JAR, Monocle Headless, Checkstyle, JaCoCo, CI/CD & Scripts |
+| **Vai E** | Quang Phúc ([@lphucxyz-alt](https://github.com/lphucxyz-alt)) | `feature/maven-setup` | Thiết kế Biểu đồ lớp (`BDN7.drawio.png`), kiến trúc Maven đa module, Shade Fat JAR, Monocle Headless, Checkstyle, JaCoCo, CI/CD & Scripts |
