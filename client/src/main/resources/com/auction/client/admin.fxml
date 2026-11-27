@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox alignment="TOP_CENTER" spacing="12.0" prefWidth="680.0" prefHeight="440.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.AdminController">
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+    </padding>
+
+    <Label text="BẢNG ĐIỀU KHIỂN HỆ THỐNG (ADMIN)">
+        <font>
+            <Font name="System Bold" size="16.0" />
+        </font>
+    </Label>
+
+    <HBox spacing="10.0" alignment="CENTER_LEFT">
+        <Label fx:id="lblAdminStatus" text="Vai trò: Quản trị viên hệ thống (Admin Mock)" style="-fx-text-fill: #555;" />
+        <Button text="Làm mới" onAction="#handleRefresh" />
+        <Button text="Hủy phiên" onAction="#handleCancelAuction" style="-fx-background-color: #f44336; -fx-text-fill: white;" />
+    </HBox>
+
+    <TableView fx:id="adminTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="colItemName" text="Tên phiên / Sản phẩm" prefWidth="250.0" />
+            <TableColumn fx:id="colCurrentPrice" text="Giá hiện tại" prefWidth="180.0" />
+            <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="170.0" />
+        </columns>
+    </TableView>
+
+    <HBox alignment="CENTER_RIGHT">
+        <Button text="Đăng xuất / Quay lại" onAction="#handleBack" />
+    </HBox>
+</VBox>

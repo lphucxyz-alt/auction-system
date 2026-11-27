@@ -1,0 +1,334 @@
+package com.auction.client;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.auction.common.model.Art;
+import com.auction.common.model.Auction;
+import com.auction.common.model.AuctionClosedException;
+import com.auction.common.model.AuctionException;
+import com.auction.common.model.AuctionManager;
+import com.auction.common.model.AuctionObserver;
+import com.auction.common.model.AuctionStatus;
+import com.auction.common.model.BidListener;
+import com.auction.common.model.BidTransaction;
+import com.auction.common.model.Bidder;
+import com.auction.common.model.Electronics;
+import com.auction.common.model.InvalidBidException;
+import com.auction.common.model.Item;
+import com.auction.common.model.Role;
+import com.auction.common.model.User;
+import com.auction.common.model.Vehicle;
+import com.auction.server.AuctionApplication;
+import com.auction.server.dao.FileStore;
+import com.auction.server.dao.InMemoryAuctionDao;
+import com.auction.server.dao.InMemoryItemDao;
+import com.auction.server.dao.InMemoryUserDao;
+import com.auction.server.network.AuctionServer;
+import com.auction.server.protocol.ErrorCode;
+import com.auction.server.protocol.JsonLines;
+import com.auction.server.protocol.Message;
+import com.auction.server.protocol.MessageType;
+import com.auction.server.service.UserService;
+import com.google.gson.JsonObject;
+import java.awt.image.BufferedImage;
+import java.io.BufferedInputStream;
+import java.io.BufferedWriter;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.OutputStreamWriter;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.image.WritableImage;
+import javafx.stage.Stage;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** Cross-module integration tests covering headless JavaFX UI, Socket protocol, DAO, and domain. */
+class ClientWorkflowTest {
+  private static final int WAIT_SECONDS = 10;
+
+  @TempDir Path tempDir;
+
+  @BeforeAll
+  static void initToolkit() throws Exception {
+    CountDownLatch ready = new CountDownLatch(1);
+    try {
+      Platform.startup(
+          () -> {
+            Platform.setImplicitExit(false);
+            ready.countDown();
+          });
+    } catch (IllegalStateException alreadyStarted) {
+      Platform.setImplicitExit(false);
+      ready.countDown();
+    }
+    assertTrue(ready.await(WAIT_SECONDS, TimeUnit.SECONDS));
+  }
+
+  private static <T> T fx(Callable<T> task) throws Exception {
+    FutureTask<T> future = new FutureTask<>(task);
+    Platform.runLater(future);
+    return future.get(WAIT_SECONDS, TimeUnit.SECONDS);
+  }
+
+  @Test
+  void fxmlScreensNavigateAndCaptureHeadlessScreenshots() throws Exception {
+    App app = new App();
+    Stage stage =
+        fx(
+            () -> {
+              Stage created = new Stage();
+              app.start(created);
+              return created;
+            });
+    try {
+      screenshot(stage, "login.png");
+
+      fx(
+          () -> {
+            TextField user = (TextField) stage.getScene().lookup("#txtUsername");
+            PasswordField pass = (PasswordField) stage.getScene().lookup("#txtPassword");
+            user.setText("seller");
+            pass.setText("123456");
+            findButton(stage, "Đăng nhập").fire();
+            TableView<?> sellerTable = (TableView<?>) stage.getScene().lookup("#sellerTable");
+            assertNotNull(sellerTable);
+            assertEquals(2, sellerTable.getItems().size());
+            return null;
+          });
+      screenshot(stage, "seller.png");
+
+      fx(
+          () -> {
+            findButton(stage, "Quay lại danh sách đấu giá").fire();
+            TableView<?> mainTable = (TableView<?>) stage.getScene().lookup("#table");
+            assertNotNull(mainTable);
+            assertEquals(3, mainTable.getItems().size());
+            return null;
+          });
+      screenshot(stage, "main.png");
+
+      fx(
+          () -> {
+            FXMLLoader loader = new FXMLLoader(App.class.getResource("admin.fxml"));
+            Parent adminRoot = loader.load();
+            AdminController controller = loader.getController();
+            assertEquals(3, controller.getAllAuctions().size());
+            stage.setScene(new Scene(adminRoot, 680, 440));
+            return null;
+          });
+      screenshot(stage, "admin.png");
+
+      fx(
+          () -> {
+            findButton(stage, "Đăng xuất / Quay lại").fire();
+            assertNotNull(stage.getScene().lookup("#txtUsername"));
+            return null;
+          });
+    } finally {
+      fx(
+          () -> {
+            stage.close();
+            return null;
+          });
+    }
+  }
+
+  @Test
+  void serverSocketProtocolHandlesSubscribeLogoutAndBadRequests() throws Exception {
+    AuctionApplication app = new AuctionApplication();
+    try (AuctionServer server = new AuctionServer(app, "127.0.0.1", 0)) {
+      server.start();
+      assertTrue(server.getPort() > 0);
+
+      try (Socket socket = new Socket("127.0.0.1", server.getPort())) {
+        socket.setSoTimeout(5000);
+        BufferedInputStream in = new BufferedInputStream(socket.getInputStream());
+        BufferedWriter out =
+            new BufferedWriter(
+                new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
+
+        Message missingReqId = new Message(MessageType.SUBSCRIBE, null, new JsonObject());
+        out.write(missingReqId.toJson() + "\n");
+        out.flush();
+        Message errMsg = Message.fromJson(JsonLines.read(in));
+        assertEquals(MessageType.ERROR, errMsg.getType());
+        assertEquals(ErrorCode.BAD_REQUEST, errMsg.getPayload().get("code").getAsString());
+
+        JsonObject subPayload = new JsonObject();
+        subPayload.addProperty("auctionId", "auc-100");
+        Message subscribe = new Message(MessageType.SUBSCRIBE, "req-sub-1", subPayload);
+        out.write(subscribe.toJson() + "\n");
+        out.flush();
+        Message subResult = Message.fromJson(JsonLines.read(in));
+        assertEquals(MessageType.RESULT, subResult.getType());
+        assertEquals("req-sub-1", subResult.getRequestId());
+
+        Message unsubscribe = new Message("UNSUBSCRIBE", "req-unsub-1", subPayload);
+        out.write(unsubscribe.toJson() + "\n");
+        out.flush();
+        Message unsubResult = Message.fromJson(JsonLines.read(in));
+        assertEquals(MessageType.RESULT, unsubResult.getType());
+        assertEquals("req-unsub-1", unsubResult.getRequestId());
+
+        Message logout = new Message("LOGOUT", "req-logout-1", new JsonObject());
+        out.write(logout.toJson() + "\n");
+        out.flush();
+        Message logoutResult = Message.fromJson(JsonLines.read(in));
+        assertEquals(MessageType.RESULT, logoutResult.getType());
+      }
+    }
+  }
+
+  @Test
+  void domainLifecycleAutoBidSerializationAndPersistenceWorkEndToEnd() throws Exception {
+    Item electronics = new Electronics("Sony Alpha A7", "Mirrorless", 15_000_000.0, 24);
+    Item art = new Art("Tranh Lua", "Tac pham nghe thuat", 3_000_000.0, "Hoa si Viet");
+    Item vehicle = new Vehicle("VinFast Evo", "Xe may dien", 18_000_000.0, 1200);
+    electronics.printInfo();
+    art.printInfo();
+    vehicle.printInfo();
+
+    Instant now = Instant.now();
+    Auction auction =
+        new Auction(electronics, "seller-1", now.plusSeconds(10), now.plusSeconds(300), true);
+    assertEquals(AuctionStatus.OPEN, auction.getStatus());
+    assertTrue(auction.isAntiSniping());
+    assertEquals("seller-1", auction.getSellerId());
+
+    auction.update(art, now.minusSeconds(5), now.plusSeconds(5), false);
+    assertFalse(auction.isAntiSniping());
+    auction.startNow(now);
+    assertEquals(AuctionStatus.RUNNING, auction.getStatus());
+
+    AtomicInteger listenerCount = new AtomicInteger();
+    AtomicInteger observerCount = new AtomicInteger();
+    BidListener listener = (id, tx) -> listenerCount.incrementAndGet();
+    AuctionObserver observer = event -> observerCount.incrementAndGet();
+    auction.addListener(listener);
+    auction.addObserver(observer);
+
+    auction.placeBid("bidder-a", 3_500_000L, now.plusSeconds(1));
+    auction.registerAutoBid("bidder-b", 4_200_000L, 200_000L);
+    assertEquals("bidder-b", auction.getLeaderId());
+    assertTrue(auction.getCurrentPrice() >= 3_700_000L);
+    assertTrue(listenerCount.get() >= 2);
+    assertTrue(observerCount.get() >= 2);
+
+    auction.removeAutoBid("bidder-b");
+    auction.removeListener(listener);
+    auction.removeObserver(observer);
+
+    assertThrows(
+        InvalidBidException.class,
+        () -> auction.placeBid("seller-1", 5_000_000L, now.plusSeconds(2)));
+    assertThrows(
+        AuctionException.class, () -> auction.changeStatus(AuctionStatus.OPEN));
+
+    auction.changeStatus(AuctionStatus.FINISHED);
+    assertEquals("bidder-b", auction.getWinnerId());
+    assertThrows(
+        AuctionClosedException.class,
+        () -> auction.placeBid(new Bidder("bidder-c", "c@example.com", "123456"), 6_000_000.0));
+    auction.changeStatus(AuctionStatus.PAID);
+    assertEquals(AuctionStatus.PAID, auction.getStatus());
+    assertThrows(IllegalStateException.class, auction::cancel);
+
+    AuctionManager manager = AuctionManager.getInstance();
+    manager.addItem(vehicle);
+    assertEquals(vehicle, manager.findItem(vehicle.getId()));
+    assertTrue(manager.removeItem(vehicle.getId()));
+
+    ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+    try (ObjectOutputStream out = new ObjectOutputStream(buffer)) {
+      out.writeObject(auction);
+    }
+    try (ObjectInputStream in =
+        new ObjectInputStream(new ByteArrayInputStream(buffer.toByteArray()))) {
+      Auction restoredAuction = (Auction) in.readObject();
+      assertEquals(auction.getId(), restoredAuction.getId());
+      assertEquals(auction.getSellerId(), restoredAuction.getSellerId());
+    }
+
+    InMemoryUserDao userDao = new InMemoryUserDao();
+    UserService userService = new UserService(userDao);
+    User registeredSeller = userService.register("seller_it", "Pass1234!", Role.SELLER);
+    User loggedIn = userService.login("seller_it", "Pass1234!");
+    assertEquals(registeredSeller.getId(), loggedIn.getId());
+
+    InMemoryItemDao itemDao = new InMemoryItemDao();
+    itemDao.save(electronics);
+    assertEquals(1, itemDao.findAll().size());
+
+    InMemoryAuctionDao auctionDao = new InMemoryAuctionDao();
+    auctionDao.save(auction);
+    assertEquals(1, auctionDao.findAll().size());
+    List<BidTransaction> history = auction.getHistory();
+    assertFalse(history.isEmpty());
+
+    try (FileStore store = new FileStore(tempDir)) {
+      store.save(new FileStore.State(userDao.findAll(), auctionDao.findAll()));
+    }
+    try (FileStore reopened = new FileStore(tempDir)) {
+      FileStore.State loaded = reopened.load();
+      assertEquals(1, loaded.users().size());
+      assertEquals("seller_it", loaded.users().get(0).getUsername());
+      assertEquals(1, loaded.auctions().size());
+      assertEquals(auction.getId(), loaded.auctions().get(0).getId());
+    }
+  }
+
+  private static Button findButton(Stage stage, String label) {
+    return stage.getScene().getRoot().lookupAll(".button").stream()
+        .filter(node -> node instanceof Button b && label.equals(b.getText()))
+        .map(node -> (Button) node)
+        .findFirst()
+        .orElseThrow(() -> new AssertionError("Missing button: " + label));
+  }
+
+  private static void screenshot(Stage stage, String filename) throws Exception {
+    WritableImage image =
+        fx(
+            () -> {
+              stage.getScene().getRoot().applyCss();
+              stage.getScene().getRoot().layout();
+              return stage.getScene().snapshot(null);
+            });
+    BufferedImage buffered =
+        new BufferedImage(
+            (int) image.getWidth(), (int) image.getHeight(), BufferedImage.TYPE_INT_ARGB);
+    for (int y = 0; y < buffered.getHeight(); y++) {
+      for (int x = 0; x < buffered.getWidth(); x++) {
+        buffered.setRGB(x, y, image.getPixelReader().getArgb(x, y));
+      }
+    }
+    Path directory = Path.of("target", "screenshots");
+    Files.createDirectories(directory);
+    ImageIO.write(buffered, "png", directory.resolve(filename).toFile());
+  }
+}
