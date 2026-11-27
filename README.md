@@ -88,55 +88,129 @@ online-auction-system-1/
 
 ---
 
-## 5. Yêu cầu môi trường & Hướng dẫn chạy
+## 5. Yêu cầu môi trường & Hướng dẫn chạy bằng Terminal
 
-### 5.1. Yêu cầu cài đặt
+### 5.1. Yêu cầu cài đặt & Kiểm tra nhanh
 * **JDK 21** (có đầy đủ `java` và `javac`).
 * **Maven 3.8.7+**.
 * **Python 3** (dùng cho `scripts/check_architecture.py` và `scripts/check_coverage.py`).
-* Môi trường Desktop (GTK3 / X11 hoặc Wayland) khi mở giao diện JavaFX trực tiếp.
+* Môi trường Desktop (GTK3 / X11 hoặc Wayland trên Linux; Desktop Windows 10/11) khi mở giao diện JavaFX trực tiếp.
+
+Mở Terminal bất kỳ và kiểm tra đúng phiên bản trước khi chạy:
+```bash
+java -version
+javac -version
+mvn -version
+```
 
 ### 5.2. Lấy mã nguồn
 ```bash
 git clone https://github.com/lphucxyz-alt/online-auction-system-1.git
 cd online-auction-system-1
-git checkout dev
+# (Tùy chọn nếu muốn lấy code mới nhất đang tích hợp trong tuần:)
+# git checkout dev
 ```
 
-### 5.3. Cách 1 — Chạy nhanh bằng bộ script tiện ích (Khuyến nghị trên Linux/macOS)
+---
 
-Mở **Terminal 1** để đóng gói Fat JAR và khởi động Server:
+### 5.3. Hướng dẫn chạy chi tiết trên Linux / macOS (Bash / Zsh)
+
+> Mở **nhiều cửa sổ/tab Terminal** đều đứng tại thư mục gốc `online-auction-system-1/`. Không chạy `mvn clean` trong lúc Server hoặc Client đang mở.
+
+#### Bước 1 — Cấp quyền thực thi & build kiểm tra lần đầu
 ```bash
-./scripts/server.sh
-# Hoặc dùng kho dữ liệu demo tách biệt (data/local-demo):
-# ./scripts/demo-server.sh
+chmod +x scripts/*.sh scripts/*.py
+./scripts/build.sh
+# Hoặc build nhanh bỏ qua test nếu chỉ muốn biên dịch:
+# mvn -B -ntp clean install -DskipTests
 ```
 
-Mở **Terminal 2** (và các terminal tiếp theo nếu muốn mở nhiều cửa sổ) để chạy Client JavaFX:
-```bash
-./scripts/client.sh
-# Hoặc truyền tên tài khoản muốn thử (tuỳ chọn):
-# ./scripts/client.sh seller
+#### Bước 2 — Terminal 1: Khởi chạy Server (giữ cửa sổ mở liên tục)
+* **Cách A — Dùng script tự động (khuyên dùng):**
+  ```bash
+  ./scripts/server.sh
+  # Hoặc chạy với kho dữ liệu demo tách biệt (data/local-demo):
+  # ./scripts/demo-server.sh
+  ```
+* **Cách B — Đóng gói & chạy trực tiếp bằng Fat JAR:**
+  ```bash
+  mvn -B -ntp -pl server -am package -DskipTests
+  java -Dauction.host=127.0.0.1 -Dauction.port=5000 -Dauction.data=data \
+    -jar server/target/server-1.0-SNAPSHOT-all.jar
+  ```
+Chờ tới khi Terminal 1 in dòng `Auction Server đang chạy tại cổng 5000`. **Giữ nguyên Terminal 1 đang chạy** (không bấm `Ctrl+C` trong lúc thử nghiệm).
+
+#### Bước 3 — Terminal 2, 3, 4: Mở nhiều cửa sổ Client JavaFX song song
+Mở các tab/cửa sổ Terminal mới tại cùng thư mục `online-auction-system-1/` và chạy từng lệnh riêng:
+* **Terminal 2 (Người bán — `seller`):**
+  ```bash
+  ./scripts/client.sh seller
+  ```
+* **Terminal 3 (Người mua — `alice`):**
+  ```bash
+  ./scripts/client.sh alice
+  ```
+* **Terminal 4 (Quản trị viên — `admin`, hoặc mở thêm Bidder khác):**
+  ```bash
+  ./scripts/client.sh admin
+  ```
+*(Nếu không dùng script `client.sh`, bạn có thể chạy trực tiếp bằng Maven: `mvn -B -ntp -pl common install -DskipTests -Dcheckstyle.skip=true -Djacoco.skip=true && mvn -f client/pom.xml -Dauction.host=127.0.0.1 -Dauction.port=5000 javafx:run`).*
+
+#### Bước 4 — Tắt ứng dụng & Xử lý lỗi nhanh trên Linux
+* Đóng các cửa sổ Client trước, sau đó quay lại Terminal 1 bấm `Ctrl+C` để dừng Server gọn gàng.
+* Nếu báo lỗi cổng `5000` đang bận, kiểm tra tiến trình bằng `ss -lptn 'sport = :5000'` hoặc đổi sang cổng khác:
+  ```bash
+  AUCTION_PORT=5001 ./scripts/server.sh
+  AUCTION_PORT=5001 ./scripts/client.sh
+  ```
+
+---
+
+### 5.4. Hướng dẫn chạy chi tiết trên Windows (PowerShell / Command Prompt)
+
+> **Lưu ý cực kỳ quan trọng trên Windows PowerShell:** Luôn **bọc mọi tham số `-D...` trong dấu ngoặc kép `""`** (ví dụ `"-DskipTests"`, `"-Dauction.port=5000"`). Nếu thiếu ngoặc kép, PowerShell tự tách dấu chấm `.` khiến Maven báo lỗi `Unknown lifecycle phase ".port=5000"`. Cú pháp có ngoặc kép bên dưới chạy chuẩn trên **cả PowerShell lẫn CMD**.
+
+#### Bước 1 — Terminal 1 (PowerShell / CMD): Build toàn bộ module & đóng gói Fat JAR
+Mở Terminal tại thư mục gốc `online-auction-system-1` (hoặc mở tab Terminal ngay trong IntelliJ IDEA / VS Code):
+```powershell
+mvn -B -ntp clean install "-DskipTests"
 ```
+*(Muốn chạy kèm kiểm thử và đo JaCoCo luôn thì thay bằng: `mvn -B -ntp clean verify`).*
 
-### 5.4. Cách 2 — Chạy trực tiếp bằng lệnh Maven / Fat JAR
-
-```bash
-# 1. Đóng gói Server kèm toàn bộ phụ thuộc thành Fat JAR (server/target/server-1.0-SNAPSHOT-all.jar)
-mvn -B -ntp -pl server -am package -DskipTests
-
-# 2. Chạy Server từ Fat JAR
-java -Dauction.host=127.0.0.1 -Dauction.port=5000 -Dauction.data=data \
-  -jar server/target/server-1.0-SNAPSHOT-all.jar
-
-# 3. Ở terminal khác: cài đặt module common vào .m2 local rồi chạy JavaFX Client
-mvn -B -ntp -pl common install -DskipTests -Dcheckstyle.skip=true -Djacoco.skip=true
-mvn -f client/pom.xml -Dauction.host=127.0.0.1 -Dauction.port=5000 javafx:run
+#### Bước 2 — Terminal 1: Khởi chạy Server và giữ nguyên cửa sổ
+```powershell
+java "-Dauction.host=127.0.0.1" "-Dauction.port=5000" "-Dauction.data=data" -jar server\target\server-1.0-SNAPSHOT-all.jar
 ```
+Khi thấy dòng `Auction Server đang chạy tại cổng 5000`, để nguyên Terminal 1 chạy nền (không tắt cửa sổ này).
+
+#### Bước 3 — Terminal 2, 3, 4: Mở nhiều cửa sổ Client JavaFX song song
+Mở các cửa sổ PowerShell / CMD mới (cùng đứng tại `online-auction-system-1`) cho từng người dùng:
+* **Terminal 2 (Người bán — `seller`):**
+  ```powershell
+  mvn -f client\pom.xml "-Dauction.host=127.0.0.1" "-Dauction.port=5000" "-Dauction.username=seller" javafx:run
+  ```
+* **Terminal 3 (Người mua — `alice`):**
+  ```powershell
+  mvn -f client\pom.xml "-Dauction.host=127.0.0.1" "-Dauction.port=5000" "-Dauction.username=alice" javafx:run
+  ```
+* **Terminal 4 (Quản trị viên — `admin`):**
+  ```powershell
+  mvn -f client\pom.xml "-Dauction.host=127.0.0.1" "-Dauction.port=5000" "-Dauction.username=admin" javafx:run
+  ```
+*(Mẹo: Nếu máy Windows đã cài **Git for Windows**, bạn có thể mở **Git Bash** và gõ thẳng `bash scripts/server.sh` và `bash scripts/client.sh` y hệt như hướng dẫn Linux — toàn bộ file `.sh` đã được chuẩn hóa `LF` trong `.gitattributes`).*
+
+#### Bước 4 — Xử lý lỗi thường gặp trên Windows
+* **Lỗi `mvn` hoặc `javac` không nhận diện:** Kiểm tra biến môi trường `JAVA_HOME` (trỏ tới JDK 21) và `Path` (có `%JAVA_HOME%\bin` và thư mục `bin` của Maven), hoặc chạy trực tiếp trong Terminal tích hợp của IntelliJ IDEA sau khi chọn Project SDK 21.
+* **Lỗi trùng cổng `5000` (`Address already in use`):** Kiểm tra tiến trình đang chiếm cổng bằng:
+  ```powershell
+  netstat -ano | findstr :5000
+  ```
+  Tắt tiến trình cũ bằng `taskkill /PID <PID> /F` hoặc đổi tham số `"-Dauction.port=5001"` ở cả lệnh Server và Client.
+* **Lỗi `Data directory đang được dùng`:** Do còn một cửa sổ Server cũ đang giữ file khóa `data\server.lock` — tắt cửa sổ Server cũ hoặc trỏ sang thư mục mới bằng `"-Dauction.data=data\demo2"`.
 
 ### 5.5. Tài khoản thử nghiệm sẵn có trên Client (`LocalAuthStorage`)
 
-Trên giao diện đăng nhập (`login.fxml`) ở nhánh `dev` hiện tại, bạn có thể đăng ký tài khoản `BIDDER` mới (mật khẩu từ 6 ký tự trở lên) hoặc dùng các tài khoản mẫu sau:
+Trên giao diện đăng nhập (`login.fxml`), bạn có thể đăng ký tài khoản `BIDDER` mới (mật khẩu từ 6 ký tự trở lên) hoặc dùng các tài khoản mẫu sau:
 
 | Tên đăng nhập | Mật khẩu | Vai trò |
 |---|---|---|
@@ -161,14 +235,16 @@ Dự án sử dụng **JUnit 5**, **OpenJFX Monocle** (chạy kiểm thử GUI J
 
 ```bash
 # 1. Biên dịch, chạy toàn bộ Unit Tests + Integration Tests (Headless Monocle) + tạo báo cáo JaCoCo
+# Linux / macOS:
 ./scripts/build.sh
-# (tương đương: mvn -B -ntp clean verify)
+# Windows (PowerShell / CMD):
+# mvn -B -ntp clean verify
 
 # 2. Kiểm tra ranh giới kiến trúc 4 module và nội dung Server Fat JAR
-python3 scripts/check_architecture.py
+python3 scripts/check_architecture.py   # Windows dùng: python scripts\check_architecture.py
 
 # 3. Kiểm tra ngưỡng độ phủ dòng tổng hợp (yêu cầu >= 60%)
-python3 scripts/check_coverage.py
+python3 scripts/check_coverage.py       # Windows dùng: python scripts\check_coverage.py
 ```
 
 * **Kết quả kiểm thử trên nhánh `dev`:** 151 lượt test PASS (`common`: 122, `server`: 17, `client`: 9, `integration-tests`: 3), độ phủ tổng hợp đạt **70.0%** (`724/1034` dòng).
