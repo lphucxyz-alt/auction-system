@@ -3,7 +3,7 @@
 Bài tập lớn Lập trình nâng cao, dùng Java 21, JavaFX/FXML, Socket JSON và Maven.
 Người bán tạo phiên, người mua đặt giá, server cập nhật các client và tự đóng phiên khi hết giờ.
 
-**Bắt đầu trên máy cá nhân:** [Hướng dẫn 5–6 terminal, tài khoản và Scene Builder](docs/local-demo.md).
+**Bắt đầu trên máy cá nhân (Linux & Windows):** [Hướng dẫn chi tiết chạy 5 terminal và cách dùng ứng dụng](HUONG_DAN_CHAY_5_TERMINAL.md) · [Ghi chú Scene Builder & CSS](docs/local-demo.md).
 Xem [review repo phụ, nguồn tham khảo và giới hạn còn lại](docs/review-and-references.md).
 
 ![Đăng nhập và tài khoản demo](docs/images/login.png)
