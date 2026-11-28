@@ -16,7 +16,13 @@ flowchart LR
     B --> C[Dữ liệu]
 ```
 
-![Sơ đồ lớp](BDN7.drawio.png)
+### Sơ đồ lớp chi tiết — Vai C & Tầng Server (TCP Socket, Giao thức & Lưu trữ)
+
+![Sơ đồ lớp chi tiết Vai C](docs/diagrams/03-vai-C-server.png)
+
+* **Nối từ sơ đồ tổng (`BDN7.drawio.png` trên nhánh `main`):** Mở rộng cụm Server (`ServerMain`, `AuctionServer`, `AuctionApplication`, `UserService`, `FileStore`), nhận kết nối TCP/JSON từ `AuctionConnection` (Vai D) và thao tác trên `User` / `Auction` (Vai A, B).
+* **Phạm vi chính:** `AuctionServer.Session` (mỗi client 1 hàng đợi ghi `BlockingQueue`), khung gói tin JSON Lines (`Message`, `JsonLines`, `MessageType`), băm mật khẩu PBKDF2 (`PasswordHasher`), `ApiException` và lưu trữ trạng thái qua `FileStore` (`FileStore.State`).
+* File nguồn vẽ bằng draw.io: [`docs/diagrams/03-vai-C-server.drawio`](docs/diagrams/03-vai-C-server.drawio) · Sơ đồ tổng quan hệ thống: [`BDN7.drawio.png`](BDN7.drawio.png).
 
 ## Công nghệ
 
