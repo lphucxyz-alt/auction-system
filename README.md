@@ -19,7 +19,13 @@ flowchart LR
     B --> C[Dữ liệu]
 ```
 
-![Sơ đồ lớp](BDN7.drawio.png)
+### Sơ đồ lớp chi tiết — Vai D & E (Client JavaFX MVC & Kết nối Socket)
+
+![Sơ đồ lớp chi tiết Vai D và E](docs/diagrams/04-vai-DE-client.png)
+
+* **Nối từ sơ đồ tổng (`BDN7.drawio.png` trên nhánh `main`):** Mở rộng cụm Client JavaFX (`App`, các `Controller`, `AuctionConnection`), gửi/nhận TCP/JSON sang `AuctionServer` (Vai C) và tách riêng hoàn toàn khỏi module `server`.
+* **Phạm vi chính:** Điều hướng màn hình từ `App` sang `LoginController`, `MainController`, `SellerController`, `AdminController`; bảng dữ liệu `AuctionRow / ViewModel`, hộp thoại `UiAlerts`, kết nối nền `AuctionConnection` và bộ giao thức `client.protocol` (`Message`, `JsonLines`, `MessageType`, `ErrorCode`).
+* File nguồn vẽ bằng draw.io: [`docs/diagrams/04-vai-DE-client.drawio`](docs/diagrams/04-vai-DE-client.drawio) · Sơ đồ tổng quan hệ thống: [`BDN7.drawio.png`](BDN7.drawio.png).
 
 ## Công nghệ & Chất lượng mã nguồn
 
