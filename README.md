@@ -54,22 +54,10 @@ flowchart LR
 
 ### 3.2. Sơ đồ lớp thiết kế
 
-#### a) Biểu đồ lớp tổng quan hệ thống (Mốc Tuần 11)
-
-Biểu đồ tổng quan nối kiến trúc 3 tầng `client` (JavaFX MVC) ↔ `server` (TCP Socket / `AuctionApplication` / `UserService` / `FileStore`) ↔ `common` (Domain Model & Auction Core). File nguồn có thể mở chỉnh sửa trực tiếp bằng [draw.io / diagrams.net](https://app.diagrams.net/) tại [`BDN7.drawio`](BDN7.drawio).
-
 ![Sơ đồ lớp hệ thống](BDN7.drawio.png)
 
-#### b) Biểu đồ lớp chi tiết theo từng Vai / Module
-
-Để giữ sơ đồ tổng quan gọn gàng mà vẫn thể hiện đầy đủ thuộc tính, phương thức và quan hệ OOP của từng vai, các biểu đồ chi tiết được đặt trong [`docs/diagrams/`](docs/diagrams/) và gắn trực tiếp vào `README.md` của từng module:
-
-| Vai phụ trách | Module & Tài liệu chi tiết | Nội dung chính (Mốc Tuần 6–11) | Ảnh & File nguồn `.drawio` |
-|---|---|---|---|
-| **Vai A** | [`common/README.md`](common/README.md#1-biểu-đồ-lớp-chi-tiết--vai-a-domain-model-factory-singleton--views) | Cây kế thừa `Entity` → `User`/`Item`, `ItemFactory`, `AuctionManager` (Singleton), `UserView`, `ItemView`, `Money` | [`01-vai-A-domain.png`](docs/diagrams/01-vai-A-domain.png) · [`.drawio`](docs/diagrams/01-vai-A-domain.drawio) |
-| **Vai B** | [`common/README.md`](common/README.md#2-biểu-đồ-lớp-chi-tiết--vai-b-lõi-đấu-giá-đa-luồng--observer) | `Auction` (`ReentrantLock`), `AuctionStatus`, `BidTransaction`, `BidListener`, `AuctionObserver`, `AuctionException` | [`02-vai-B-auction.png`](docs/diagrams/02-vai-B-auction.png) · [`.drawio`](docs/diagrams/02-vai-B-auction.drawio) |
-| **Vai C & B** | [`server/README.md`](server/README.md) | `ServerMain`, `AuctionServer` & `Session`, `Message`/`JsonLines`/`MessageType`, `AuctionApplication`, `UserService`, `PasswordHasher`, `FileStore` | [`03-vai-C-server.png`](docs/diagrams/03-vai-C-server.png) · [`.drawio`](docs/diagrams/03-vai-C-server.drawio) |
-| **Vai D & E** | [`client/README.md`](client/README.md) | `App`, `LoginController`, `MainController`, `SellerController`, `AdminController`, `AuctionRow / ViewModel`, `AuctionConnection`, `UiAlerts`, `client.protocol` | [`04-vai-DE-client.png`](docs/diagrams/04-vai-DE-client.png) · [`.drawio`](docs/diagrams/04-vai-DE-client.drawio) |
+* File nguồn vẽ bằng draw.io: [`BDN7.drawio`](BDN7.drawio).
+* Các sơ đồ lớp chi tiết theo từng module (`common`, `server`, `client`) được để trên nhánh `dev`.
 
 ### 3.3. Nguyên lý OOP & Design Patterns áp dụng
 
