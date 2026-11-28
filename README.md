@@ -56,11 +56,18 @@ flowchart LR
 
 ![Sơ đồ lớp hệ thống](BDN7.drawio.png)
 
-File nguồn draw.io: [`BDN7.drawio`](BDN7.drawio).
+File nguồn vẽ bằng draw.io: [`BDN7.drawio`](BDN7.drawio).
 
-Sơ đồ lớp chi tiết hơn cho từng phần nằm trong các module tương ứng:
+Các khối có viền đậm và dấu `...` trên sơ đồ tổng là các điểm mở rộng chi tiết theo từng vai (xem sơ đồ riêng trong `README.md` của từng nhánh hoặc trong các module trên nhánh `dev`):
+
+* **Vai A (`feature/domain-model` — `common`):** Tầng dữ liệu nền gồm `Entity`, `User` (`Bidder`, `Seller`, `Admin`), `Item` (`Electronics`, `Art`, `Vehicle`), `ItemFactory` và `AuctionManager`. Mở rộng thêm `Serializable`, `Role`, `UserView`/`ItemView` (ẩn `passwordHash` khi trả ra ngoài) và `Money` kiểm tra mức giá hợp lệ.
+* **Vai B (`feature/auction-model` — `common`):** Lõi xử lý phiên đấu giá (`Auction`, `BidTransaction`, `BidListener`, `AuctionStatus`). Mở rộng thêm đồng bộ đa luồng bằng `ReentrantLock`, thông báo `AuctionObserver` sau khi mở khóa và các ngoại lệ `AuctionException` (`InvalidBidException`, `AuctionClosedException`).
+* **Vai C (`spike/socket-echo` — `server`):** Tầng TCP Socket server và lưu trữ (`ServerMain`, `AuctionServer`, `AuctionApplication`, `UserService`, `FileStore`). Mở rộng thêm `AuctionServer.Session`, khung gói tin JSON Lines (`Message`, `JsonLines`, `MessageType`), băm mật khẩu PBKDF2 (`PasswordHasher`), `ApiException` và bản ghi `FileStore.State`.
+* **Vai D & E (`feature/client-detail-ui`, `feature/maven-setup` — `client`):** Giao diện JavaFX MVC (`App`, `LoginController`, `MainController`, `SellerController`, `AdminController`, `AuctionConnection`). Mở rộng thêm `AuctionRow / ViewModel`, `UiAlerts` và gói `client.protocol` tách riêng hoàn toàn khỏi `server`.
+
+Xem sơ đồ chi tiết ngay trên nhánh `dev`:
 * Vai A & Vai B (`common`): [`common/README.md`](common/README.md)
-* Vai C & tầng xử lý server (`server`): [`server/README.md`](server/README.md)
+* Vai C & tầng server (`server`): [`server/README.md`](server/README.md)
 * Vai D & Vai E (`client`): [`client/README.md`](client/README.md)
 
 ### 3.3. Nguyên lý OOP & Design Patterns áp dụng
