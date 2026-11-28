@@ -5,10 +5,12 @@ on:
     branches: ["**"]
   pull_request:
     branches: [main, dev]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -18,8 +20,12 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Build and verify with tests
-        run: mvn -B verify
+      - name: Build and verify with tests (Headless Monocle)
+        run: mvn -B -ntp clean verify
+      - name: Check module architecture boundaries
+        run: python3 scripts/check_architecture.py
+      - name: Check aggregate test coverage (>= 60%)
+        run: python3 scripts/check_coverage.py
       - name: Upload test & coverage reports
         uses: actions/upload-artifact@v4
         if: always()
@@ -28,4 +34,7 @@ jobs:
           path: |
             **/target/surefire-reports/
             **/target/site/jacoco/
+            integration-tests/target/site/jacoco-aggregate/
             **/target/checkstyle-result.xml
+            integration-tests/target/screenshots/
+            server/target/server-1.0-SNAPSHOT-all.jar
