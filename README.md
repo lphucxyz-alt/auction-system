@@ -56,6 +56,10 @@ flowchart LR
 
 ![Sơ đồ lớp hệ thống](BDN7.drawio.png)
 
+![Sơ đồ lớp chi tiết Vai D và E](docs/diagrams/04-vai-DE-client.png)
+
+* **Phạm vi Vai E:** Quản lý sơ đồ tổng quan [`BDN7.drawio`](BDN7.drawio), phối hợp tầng Client JavaFX ([`docs/diagrams/04-vai-DE-client.drawio`](docs/diagrams/04-vai-DE-client.drawio)), kiến trúc 4 module Maven, Fat JAR, kiểm thử Headless Monocle, Checkstyle, JaCoCo và CI/CD.
+
 ### 3.3. Nguyên lý OOP & Design Patterns áp dụng
 
 * **Abstraction & Inheritance:** Lớp cơ sở trừu tượng `Entity` (định danh bất biến `UUID`, hỗ trợ `Serializable`) được kế thừa bởi `User` (`Bidder`, `Seller`, `Admin`) và `Item` (`Electronics`, `Art`, `Vehicle`).
