@@ -1,4 +1,5 @@
 package com.auction.client;
+
 import com.auction.client.protocol.JsonLines;
 import com.auction.client.protocol.Message;
 import com.google.gson.JsonElement;
@@ -23,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 
+
 public final class AuctionConnection implements AutoCloseable {
     public static final class RemoteException extends RuntimeException {
         private final String code;
@@ -36,6 +38,7 @@ public final class AuctionConnection implements AutoCloseable {
             return code;
         }
     }
+
     private final Socket socket = new Socket();
     private final Object writeLock = new Object();
     private final BufferedWriter output;
@@ -54,6 +57,7 @@ public final class AuctionConnection implements AutoCloseable {
     private Throwable unexpectedFailure;
     private boolean disconnectNotified;
     private volatile boolean closed;
+
     public AuctionConnection(String host, int port) throws IOException {
         this(host, port, 10_000);
     }
@@ -79,25 +83,30 @@ public final class AuctionConnection implements AutoCloseable {
             throw e;
         }
     }
+
     public void onEvent(Consumer<Message> callback) {
-        events = callback;
+        events = callback == null ? event -> {} : callback;
     }
+
+
     public void onDisconnect(Consumer<Throwable> callback) {
         synchronized (this) {
             disconnected = callback;
         }
         notifyDisconnect();
     }
+
+
     public CompletableFuture<JsonObject> request(String type, JsonObject payload) {
         String id = UUID.randomUUID().toString();
         String line = new Message(type, id, payload).toJson();
         if (line.getBytes(StandardCharsets.UTF_8).length > JsonLines.MAX_FRAME_BYTES) {
-            return CompletableFuture.failedFuture(new IOException("Yêu cầu quá lớn"));
+            return CompletableFuture.failedFuture(new IOException("Yêu cầu vượt quá kích thước cho phép"));
         }
         CompletableFuture<JsonObject> result = new CompletableFuture<>();
         synchronized (this) {
             if (closed) {
-                return CompletableFuture.failedFuture(new IOException("Mất kết nối server"));
+                return CompletableFuture.failedFuture(new IOException("Mất kết nối tới máy chủ"));
             }
             pending.put(id, result);
             ScheduledFuture<?> timer =
@@ -106,7 +115,7 @@ public final class AuctionConnection implements AutoCloseable {
                                 CompletableFuture<JsonObject> expired = pending.remove(id);
                                 if (expired != null) {
                                     TimeoutException failure =
-                                            new TimeoutException("Server không phản hồi đúng hạn; cần kết nối lại");
+                                            new TimeoutException("Máy chủ không phản hồi đúng hạn; vui lòng kết nối lại");
                                     expired.completeExceptionally(failure);
                                     terminate(failure, true);
                                 }
@@ -132,6 +141,7 @@ public final class AuctionConnection implements AutoCloseable {
         }
         return result;
     }
+
     private void readLoop() {
         Throwable reason = new IOException("Kết nối đã đóng");
         try (InputStream input = new BufferedInputStream(socket.getInputStream())) {
@@ -173,6 +183,7 @@ public final class AuctionConnection implements AutoCloseable {
             terminate(reason, true);
         }
     }
+
     private static String errorText(JsonObject payload, String name) throws IOException {
         JsonElement value = payload.get(name);
         if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) {
@@ -197,7 +208,7 @@ public final class AuctionConnection implements AutoCloseable {
         try {
             socket.close();
         } catch (IOException ignored) {
-            /* Socket đã đóng. */
+            // Socket already closed.
         }
         timeout.shutdownNow();
         waiting.forEach(future -> future.completeExceptionally(reason));
@@ -222,11 +233,16 @@ public final class AuctionConnection implements AutoCloseable {
         }
     }
 
+    public boolean isClosed() {
+        return closed;
+    }
+
     @Override
     public void close() {
         terminate(new IOException("Kết nối đã đóng"), false);
     }
 }
+
 
 
 
