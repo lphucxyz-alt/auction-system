@@ -9,6 +9,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -19,6 +20,9 @@ import javafx.stage.Stage;
 import java.io.IOException;
 
 public class SellerController {
+    public static final int MAX_NAME_LENGTH = 120;
+    public static final double MAX_VND_PRICE = 1_000_000_000_000_000.0; // 10^15 VND
+
     @FXML private TextField txtItemName;
     @FXML private TextField txtStartingPrice;
     @FXML private ComboBox<String> cbItemType;
@@ -42,42 +46,75 @@ public class SellerController {
         sellerTable.setItems(sellerItems);
     }
 
+    public static void validateInput(String name, String priceText) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Tên sản phẩm không được để trống!");
+        }
+        if (name.trim().length() > MAX_NAME_LENGTH) {
+            throw new IllegalArgumentException("Tên sản phẩm không được vượt quá " + MAX_NAME_LENGTH + " ký tự!");
+        }
+        if (priceText == null || priceText.trim().isEmpty()) {
+            throw new IllegalArgumentException("Giá khởi điểm không được để trống!");
+        }
+        try {
+            double price = Double.parseDouble(priceText.trim());
+            if (price <= 0 || price > MAX_VND_PRICE) {
+                throw new IllegalArgumentException("Giá khởi điểm phải từ 1 đến 1.000.000.000.000.000 VNĐ!");
+            }
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Giá khởi điểm phải là một số hợp lệ!");
+        }
+    }
+
     @FXML
     private void handleAddItem(ActionEvent event) {
         String name = txtItemName.getText();
         String priceText = txtStartingPrice.getText();
-        if (name == null || name.isBlank() || priceText == null || priceText.isBlank()) {
-            return;
-        }
+
         try {
+            validateInput(name, priceText);
             double price = Double.parseDouble(priceText.trim());
-            if (price >= 0) {
-                sellerItems.add(new AuctionViewModel(name.trim(), price, AuctionStatus.OPEN));
-                txtItemName.clear();
-                txtStartingPrice.clear();
-            }
-        } catch (NumberFormatException ignored) {
+            sellerItems.add(new AuctionViewModel(name.trim(), price, AuctionStatus.OPEN));
+            txtItemName.clear();
+            txtStartingPrice.clear();
+            UiAlerts.show(Alert.AlertType.INFORMATION, "Thành công",
+                    "Đã thêm sản phẩm '" + name.trim() + "' thành công!");
+        } catch (IllegalArgumentException e) {
+            UiAlerts.show(Alert.AlertType.WARNING, "Lỗi nhập liệu", e.getMessage());
         }
     }
 
     @FXML
     private void handleRemoveItem(ActionEvent event) {
         AuctionViewModel selected = sellerTable.getSelectionModel().getSelectedItem();
-        if (selected != null) {
+        if (selected == null) {
+            UiAlerts.show(Alert.AlertType.WARNING, "Chưa chọn", "Vui lòng chọn một sản phẩm trong bảng để xóa!");
+            return;
+        }
+
+        boolean confirmed = UiAlerts.confirm(((Node) event.getSource()).getScene().getWindow(),
+                "Bạn có chắc chắn muốn xóa sản phẩm '" + selected.getItemName() + "'?");
+        if (confirmed) {
             sellerItems.remove(selected);
+            UiAlerts.show(Alert.AlertType.INFORMATION, "Đã xóa", "Đã xóa sản phẩm thành công!");
         }
     }
 
-    @FXML
-    private void handleBackToMain(ActionEvent event) {
-        try {
-            Parent root = FXMLLoader.load(getClass().getResource("main.fxml"));
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            stage.setScene(new Scene(root, 640, 400));
-            stage.setTitle("Online Auction System - Danh sách đấu giá");
-            stage.show();
-        } catch (IOException e) {
-            System.err.println("Error: " + e.getMessage());
-        }
+  @FXML
+  private void handleBackToMain(ActionEvent event) {
+    try {
+      Parent root = FXMLLoader.load(getClass().getResource("main.fxml"));
+      Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+      stage.setScene(new Scene(root, 640, 400));
+      stage.setTitle("Online Auction System - Danh sách đấu giá");
+      stage.show();
+    } catch (IOException e) {
+      UiAlerts.show(Alert.AlertType.ERROR, "Lỗi giao diện",
+          "Không thể quay lại màn hình chính: " + e.getMessage());
     }
+  }
+
+  public ObservableList<AuctionViewModel> getSellerItems() {
+    return sellerItems;
+  }
 }

@@ -3,74 +3,87 @@ package com.auction.common.model;
 
 import java.time.LocalDateTime;
 
+/**
+ * Immutable event published to AuctionObserver instances
+ * when a bid is accepted.
+ */
 public final class BidEvent {
 
-    private final Auction auction;
-    private final Bidder bidder;
-    private final long amount;
-    private final long previousPrice;
-    private final LocalDateTime timestamp;
-    private final long version;
+  private final Auction auction;
+  private final Bidder bidder;
+  private final double amount;
+  private final double previousPrice;
+  private final LocalDateTime timestamp;
+  private final long version;
 
-    // Constructor có 5 tham số
-    public BidEvent(
-            Auction auction,
-            Bidder bidder,
-            long amount,
-            long previousPrice,
-            LocalDateTime timestamp) {
+  /**
+   * Creates a bid event without an explicit version (defaults to 0).
+   */
+  public BidEvent(
+          Auction auction,
+          Bidder bidder,
+          double amount,
+          double previousPrice,
+          LocalDateTime timestamp) {
+    this(auction, bidder, amount, previousPrice, timestamp, 0L);
+  }
 
-        this(auction, bidder, amount, previousPrice, timestamp, 0L);
+  /**
+   * Creates a bid event with explicit bid version.
+   */
+  public BidEvent(
+          Auction auction,
+          Bidder bidder,
+          double amount,
+          double previousPrice,
+          LocalDateTime timestamp,
+          long version) {
+
+    if (auction == null || bidder == null || timestamp == null) {
+      throw new IllegalArgumentException(
+              "Auction, bidder và timestamp không được null");
     }
 
-    // Constructor có 6 tham số
-    public BidEvent(
-            Auction auction,
-            Bidder bidder,
-            long amount,
-            long previousPrice,
-            LocalDateTime timestamp,
-            long version) {
-
-        if (auction == null || bidder == null || timestamp == null) {
-            throw new IllegalArgumentException(
-                    "Auction, bidder and timestamp cannot be null");
-        }
-
-        if (amount < 0 || previousPrice < 0) {
-            throw new IllegalArgumentException(
-                    "Bid prices cannot be negative");
-        }
-
-        this.auction = auction;
-        this.bidder = bidder;
-        this.amount = amount;
-        this.previousPrice = previousPrice;
-        this.timestamp = timestamp;
-        this.version = version;
+    if (!Double.isFinite(amount) || !Double.isFinite(previousPrice)) {
+      throw new IllegalArgumentException(
+              "Giá đặt phải là số thực hợp lệ");
     }
 
-    public Auction getAuction() {
-        return auction;
+    // Kiểm tra giá không được âm
+    if (amount < 0 || previousPrice < 0) {
+      throw new IllegalArgumentException(
+              "Giá đặt và giá trước đó không được âm");
     }
 
-    public Bidder getBidder() {
-        return bidder;
-    }
+    this.auction = auction;
+    this.bidder = bidder;
+    this.amount = amount;
+    this.previousPrice = previousPrice;
+    this.timestamp = timestamp;
+    this.version = version;
+  }
 
-    public long getAmount() {
-        return amount;
-    }
+  public Auction getAuction() {
+    return auction;
+  }
 
-    public long getPreviousPrice() {
-        return previousPrice;
-    }
+  public Bidder getBidder() {
+    return bidder;
+  }
 
-    public LocalDateTime getTimestamp() {
-        return timestamp;
-    }
+  public double getAmount() {
+    return amount;
+  }
 
-    public long getVersion() {
-        return version;
-    }
+  public double getPreviousPrice() {
+    return previousPrice;
+  }
+
+  public LocalDateTime getTimestamp() {
+    return timestamp;
+  }
+
+  public long getVersion() {
+    return version;
+  }
 }

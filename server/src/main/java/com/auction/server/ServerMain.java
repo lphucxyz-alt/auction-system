@@ -1,23 +1,24 @@
 package com.auction.server;
 
+import com.auction.server.network.AuctionServer;
 import java.io.IOException;
-import java.net.ServerSocket;
-import java.net.Socket;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.nio.file.Path;
 
 public class ServerMain {
-    public static void main(String[] args) throws IOException {
-        ServerSocket server = new ServerSocket(5000); // tao server socket
-        // ExecutorService thay cho new Thread(...) — co san pool quan ly luong (task #1)
-        ExecutorService pool = Executors.newFixedThreadPool(10);
-        System.out.println("server dang chay");
-
-        while (true) { // lap lai quy trinh nhan ket noi moi
-            Socket client = server.accept(); // cho den khi co client ket noi
-            System.out.println("co client ket noi");
-            // giao client cho pool xu ly — pool se chay ClientHandler.run() tren 1 luong trong pool
-            pool.submit(new ClientHandler(client));
-        }
+    public static void main(String[] args) throws Exception {
+        // Khởi tạo kho dữ liệu (từ Tuần 9)
+        com.auction.server.dao.FileStore store = new com.auction.server.dao.FileStore(Path.of("data"));
+        
+        // Khởi tạo Application (Mock)
+        AuctionApplication app = new AuctionApplication();
+        
+        // Khởi động Server (từ Tuần 10)
+        AuctionServer server = new AuctionServer(app, "127.0.0.1", 5000);
+        server.start();
+        
+        System.out.println("Auction Server đang chạy tại cổng " + server.getPort());
+        
+        // Giữ cho luồng chính chạy mãi mãi
+        Thread.currentThread().join();
     }
 }
