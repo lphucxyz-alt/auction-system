@@ -4,6 +4,12 @@ import com.auction.common.model.AuctionStatus;
 import com.google.gson.JsonObject;
 import java.text.NumberFormat;
 import java.util.Locale;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 
 public class AuctionViewModel {
     private static final NumberFormat VND_FORMAT =
@@ -11,14 +17,16 @@ public class AuctionViewModel {
 
     private String id;
     private long version;
-    private String itemName;
+    private final StringProperty itemName = new SimpleStringProperty("");
     private String description;
     private String category;
     private String sellerId;
     private String sellerName;
     private long startingPrice;
     private long currentPrice;
-    private AuctionStatus status;
+    private final DoubleProperty currentHighestPrice = new SimpleDoubleProperty(0.0);
+    private final ObjectProperty<AuctionStatus> status =
+            new SimpleObjectProperty<>(AuctionStatus.OPEN);
     private String leaderId;
     private String leaderName;
     private String winnerId;
@@ -30,14 +38,15 @@ public class AuctionViewModel {
     /** Creates a lightweight view model for standalone UI tests. */
     public AuctionViewModel(String itemName, double currentHighestPrice, AuctionStatus status) {
         this.id = "";
-        this.itemName = itemName;
+        this.itemName.set(itemName != null ? itemName : "");
         this.description = "";
         this.category = "ELECTRONICS";
         this.sellerId = "";
         this.sellerName = "";
         this.startingPrice = (long) currentHighestPrice;
         this.currentPrice = (long) currentHighestPrice;
-        this.status = status;
+        this.currentHighestPrice.set(currentHighestPrice);
+        this.status.set(status);
         this.leaderId = "";
         this.leaderName = "";
         this.winnerId = "";
@@ -70,7 +79,7 @@ public class AuctionViewModel {
         this.rawJson = json;
         this.id = text(json, "id");
         this.version = json.has("version") ? json.get("version").getAsLong() : 0L;
-        this.itemName = text(json, "name");
+        this.itemName.set(text(json, "name"));
         this.description = text(json, "description");
         this.category = text(json, "category");
         this.sellerId = text(json, "sellerId");
@@ -79,9 +88,10 @@ public class AuctionViewModel {
                 json.has("startingPrice") ? json.get("startingPrice").getAsLong() : currentPrice;
         this.currentPrice =
                 json.has("currentPrice") ? json.get("currentPrice").getAsLong() : currentPrice;
+        this.currentHighestPrice.set((double) this.currentPrice);
         if (json.has("status")) {
             try {
-                this.status = AuctionStatus.valueOf(json.get("status").getAsString());
+                this.status.set(AuctionStatus.valueOf(json.get("status").getAsString()));
             } catch (IllegalArgumentException ignored) {
                 // Keep previous status.
             }
@@ -115,6 +125,10 @@ public class AuctionViewModel {
     }
 
     public String getItemName() {
+        return itemName.get();
+    }
+
+    public StringProperty itemNameProperty() {
         return itemName;
     }
 
@@ -143,11 +157,16 @@ public class AuctionViewModel {
     }
 
     public double getCurrentHighestPrice() {
-        return (double) currentPrice;
+        return currentHighestPrice.get();
+    }
+
+    public DoubleProperty currentHighestPriceProperty() {
+        return currentHighestPrice;
     }
 
     public void setCurrentHighestPrice(double price) {
         this.currentPrice = (long) price;
+        this.currentHighestPrice.set(price);
     }
 
     public String getFormattedPrice() {
@@ -155,11 +174,15 @@ public class AuctionViewModel {
     }
 
     public AuctionStatus getStatus() {
+        return status.get();
+    }
+
+    public ObjectProperty<AuctionStatus> statusProperty() {
         return status;
     }
 
     public void setStatus(AuctionStatus status) {
-        this.status = status;
+        this.status.set(status);
     }
 
     public String getLeaderId() {
