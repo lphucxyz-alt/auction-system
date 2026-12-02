@@ -26,7 +26,7 @@ class AuctionRulesTest {
   private Auction auction(boolean antiSniping) {
     Auction a =
         new Auction(
-            new Art("Lot", "Description", 100.0, "Artist"),
+            new Art("Lot", "Description", 100L, "Artist"),
             "seller",
             now.minusSeconds(1),
             now.plusSeconds(5),
@@ -49,7 +49,7 @@ class AuctionRulesTest {
 
     Auction live =
         new Auction(
-            new Art("Lot", "Description", 100.0, "Artist"),
+            new Art("Lot", "Description", 100L, "Artist"),
             "seller",
             Instant.now().minusSeconds(1),
             Instant.now().plusSeconds(60),
@@ -161,7 +161,7 @@ class AuctionRulesTest {
     Instant realNow = Instant.now();
     Auction a =
         new Auction(
-            new Art("Lot", "Description", 100.0, "Artist"),
+            new Art("Lot", "Description", 100L, "Artist"),
             "seller",
             realNow.minusSeconds(1),
             realNow.plusMillis(200),
@@ -194,12 +194,12 @@ class AuctionRulesTest {
 
   @Test
   void invalidConstructionAndDraftUpdate() {
-    assertThrows(IllegalArgumentException.class, () -> new Art("", "", 100.0, "A"));
+    assertThrows(IllegalArgumentException.class, () -> new Art("", "", 100L, "A"));
     assertThrows(IllegalArgumentException.class, () -> new Auction(null, "seller", now));
 
     Auction a =
         new Auction(
-            new Vehicle("Vespa", "", 100.0, 0L),
+            new Vehicle("Vespa", "", 100L, 0L),
             "seller",
             now,
             now.plusSeconds(10),
@@ -207,7 +207,7 @@ class AuctionRulesTest {
     final long initialVersion = a.getVersion();
 
     a.update(
-        new Electronics("Camera", "", 200.0, 12),
+        new Electronics("Camera", "", 200L, 12),
         now.plusSeconds(3),
         now.plusSeconds(23),
         false);
@@ -238,7 +238,7 @@ class AuctionRulesTest {
 
   @Test
   void draftRejectsIncompleteUpdateWithoutLosingItem() {
-    Item original = new Art("Tranh", "", 100.0, "A");
+    Item original = new Art("Tranh", "", 100L, "A");
     Auction a = new Auction(original, "seller", now, now.plusSeconds(60), false);
     assertThrows(
         IllegalArgumentException.class,

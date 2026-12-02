@@ -9,7 +9,7 @@ public class ItemFactory {
             String type,
             String name,
             String description,
-            double startingPrice) {
+            long startingPrice) {
 
         return createItem(
                 type, name, description, startingPrice,
@@ -20,7 +20,7 @@ public class ItemFactory {
             String type,
             String name,
             String description,
-            double startingPrice,
+            long startingPrice,
             String artist,
             long mileage,
             int warrantyMonths) {
