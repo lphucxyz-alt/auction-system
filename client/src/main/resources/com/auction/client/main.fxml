@@ -1,37 +1,86 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox alignment="TOP_CENTER" spacing="12.0" prefWidth="680.0" prefHeight="460.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.auction.client.MainController">
+<VBox spacing="10.0" prefWidth="1020.0" prefHeight="640.0"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.auction.client.MainController">
     <padding>
-        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+        <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
     </padding>
 
-    <Label text="DANH SÁCH PHIÊN ĐẤU GIÁ">
-        <font>
-            <Font name="System Bold" size="18.0" />
-        </font>
-    </Label>
-
-    <TableView fx:id="table" VBox.vgrow="ALWAYS">
-        <columns>
-            <TableColumn fx:id="itemNameColumn" text="Tên sản phẩm" prefWidth="240.0" />
-            <TableColumn fx:id="priceColumn" text="Giá hiện tại (VNĐ)" prefWidth="200.0" />
-            <TableColumn fx:id="statusColumn" text="Trạng thái" prefWidth="180.0" />
-        </columns>
-    </TableView>
-
-    <HBox spacing="10.0" alignment="CENTER_LEFT">
-        <TextField fx:id="txtBidAmount" promptText="Nhập mức giá muốn đặt..." prefWidth="220.0" />
-        <Button text="Đặt giá" onAction="#handlePlaceBid" style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-font-weight: bold;" />
-        <Label fx:id="lblMessage" text="Chọn một phiên RUNNING để đặt giá" style="-fx-text-fill: #555555;" />
+    <HBox alignment="CENTER_LEFT" spacing="10.0">
+        <Label text="SÀN ĐẤU GIÁ TRỰC TUYẾN (REALTIME)">
+            <font>
+                <Font name="System Bold" size="18.0" />
+            </font>
+        </Label>
+        <Region HBox.hgrow="ALWAYS" />
+        <Label fx:id="lblUserBadge" text="" style="-fx-text-fill: #1976D2; -fx-font-weight: bold;" />
+        <Button fx:id="btnRoleWorkspace" text="Quản lý" onAction="#handleOpenRoleScreen" visible="false" managed="false" />
+        <Button text="Tải lại" onAction="#handleRefresh" />
+        <Button text="Đăng xuất" onAction="#handleLogout" />
     </HBox>
+
+    <SplitPane dividerPositions="0.52" VBox.vgrow="ALWAYS">
+        <VBox spacing="8.0">
+            <padding>
+                <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
+            </padding>
+            <Label text="Danh sách phiên đấu giá" style="-fx-font-weight: bold;" />
+            <TableView fx:id="table" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="itemNameColumn" text="Sản phẩm" prefWidth="190.0" />
+                    <TableColumn fx:id="priceColumn" text="Giá hiện tại" prefWidth="135.0" />
+                    <TableColumn fx:id="statusColumn" text="Trạng thái" prefWidth="95.0" />
+                    <TableColumn fx:id="leaderColumn" text="Dẫn đầu" prefWidth="100.0" />
+                </columns>
+            </TableView>
+        </VBox>
+
+        <VBox spacing="8.0">
+            <padding>
+                <Insets bottom="8.0" left="12.0" right="8.0" top="8.0" />
+            </padding>
+            <Label fx:id="lblDetailCategory" text="CHI TIẾT PHIÊN" style="-fx-text-fill: #666666; -fx-font-weight: bold;" />
+            <Label fx:id="lblDetailTitle" text="Chọn một phiên đấu giá bên trái" wrapText="true">
+                <font>
+                    <Font name="System Bold" size="16.0" />
+                </font>
+            </Label>
+            <Label fx:id="lblDetailDesc" text="" wrapText="true" style="-fx-text-fill: #444444;" />
+            <Label fx:id="lblDetailPrice" text="— VNĐ" style="-fx-text-fill: #1565C0; -fx-font-size: 18px; -fx-font-weight: bold;" />
+            <Label fx:id="lblDetailLeader" text="" style="-fx-font-weight: bold;" />
+            <Label fx:id="lblCountdown" text="" style="-fx-text-fill: #ef6c00;" />
+
+            <HBox fx:id="boxBidControls" spacing="8.0" alignment="CENTER_LEFT">
+                <TextField fx:id="txtBidAmount" promptText="Nhập giá đặt (VNĐ nguyên)..." HBox.hgrow="ALWAYS" />
+                <Button fx:id="btnPlaceBid" text="Đặt giá ngay" onAction="#handlePlaceBid"
+                        style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-font-weight: bold;" />
+            </HBox>
+
+            <Label text="Lịch sử đặt giá trực tiếp:" style="-fx-font-weight: bold;" />
+            <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="colBidUser" text="Người đặt" prefWidth="130.0" />
+                    <TableColumn fx:id="colBidAmount" text="Mức giá" prefWidth="150.0" />
+                    <TableColumn fx:id="colBidTime" text="Thời điểm" prefWidth="150.0" />
+                </columns>
+            </TableView>
+        </VBox>
+    </SplitPane>
+
+    <Label fx:id="lblMessage" text="Sẵn sàng nhận cập nhật realtime qua Socket." style="-fx-text-fill: #555555;" />
 </VBox>
+
+
