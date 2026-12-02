@@ -207,9 +207,9 @@ class ClientWorkflowTest {
 
   @Test
   void domainLifecycleAutoBidSerializationAndPersistenceWorkEndToEnd() throws Exception {
-    Item electronics = new Electronics("Sony Alpha A7", "Mirrorless", 15_000_000.0, 24);
-    Item art = new Art("Tranh Lua", "Tac pham nghe thuat", 3_000_000.0, "Hoa si Viet");
-    Item vehicle = new Vehicle("VinFast Evo", "Xe may dien", 18_000_000.0, 1200);
+    Item electronics = new Electronics("Sony Alpha A7", "Mirrorless", 15_000_000L, 24);
+    Item art = new Art("Tranh Lua", "Tac pham nghe thuat", 3_000_000L, "Hoa si Viet");
+    Item vehicle = new Vehicle("VinFast Evo", "Xe may dien", 18_000_000L, 1200);
     electronics.printInfo();
     art.printInfo();
     vehicle.printInfo();
