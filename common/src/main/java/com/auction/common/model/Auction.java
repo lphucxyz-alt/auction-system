@@ -48,6 +48,7 @@ public class Auction extends Entity implements Serializable {
 
   private transient List<BidListener> listeners = new CopyOnWriteArrayList<>();
   private transient List<AuctionObserver> observers = new CopyOnWriteArrayList<>();
+  private transient boolean serverManagedClock;
 
   private final List<BidTransaction> history = new ArrayList<>();
   private final Map<String, AutoBid> autoBids = new HashMap<>();
@@ -175,23 +176,47 @@ public class Auction extends Entity implements Serializable {
     }
   }
 
-  private static boolean canTransition(AuctionStatus from, AuctionStatus to) {
-    if (from == null || to == null) {
-      return false;
+  /**
+   * Controls whether lifecycle opening/closing is driven by the server's {@code tick()} clock
+   * instead of the model's internal timer.
+   */
+  public void setServerManagedClock(boolean serverManagedClock) {
+    lock.lock();
+    try {
+      this.serverManagedClock = serverManagedClock;
+    } finally {
+      lock.unlock();
     }
-    return switch (from) {
-      case OPEN -> to == AuctionStatus.RUNNING || to == AuctionStatus.CANCELED;
-      case RUNNING -> to == AuctionStatus.FINISHED || to == AuctionStatus.CANCELED;
-      case FINISHED -> to == AuctionStatus.PAID || to == AuctionStatus.CANCELED;
-      case PAID, CANCELED -> false;
-    };
+  }
+
+  /**
+   * Closes this auction if it is {@code RUNNING} and {@code now} has reached or passed {@code
+   * endTime}.
+   *
+   * @param now server evaluation timestamp
+   * @return {@code true} if this call transitioned the auction to {@code FINISHED}
+   */
+  public boolean closeIfExpired(Instant now) {
+    if (now == null) {
+      throw new IllegalArgumentException("Thời điểm kiểm tra không được null");
+    }
+    lock.lock();
+    try {
+      if (this.status == AuctionStatus.RUNNING && !now.isBefore(this.endTime)) {
+        finishInternal();
+        return true;
+      }
+      return false;
+    } finally {
+      lock.unlock();
+    }
   }
 
   /** Transitions an {@code OPEN} auction to {@code RUNNING} and schedules automatic closing. */
   public void start() {
     lock.lock();
     try {
-      if (this.status != AuctionStatus.OPEN) {
+      if (!this.status.canTransitionTo(AuctionStatus.RUNNING)) {
         throw new IllegalStateException(
             "Chỉ có thể chuyển sang RUNNING từ trạng thái OPEN. Trạng thái hiện tại: "
                 + this.status);
@@ -230,7 +255,7 @@ public class Auction extends Entity implements Serializable {
   public void markPaid() {
     lock.lock();
     try {
-      if (this.status != AuctionStatus.FINISHED) {
+      if (!this.status.canTransitionTo(AuctionStatus.PAID)) {
         throw new IllegalStateException("Chỉ có thể chuyển sang PAID từ trạng thái FINISHED");
       }
       if (!hasWinnerLocked()) {
@@ -247,11 +272,11 @@ public class Auction extends Entity implements Serializable {
   public void cancel() {
     lock.lock();
     try {
-      if (this.status == AuctionStatus.PAID) {
-        throw new IllegalStateException("Không thể hủy phiên đã thanh toán");
-      }
       if (this.status == AuctionStatus.CANCELED) {
         return;
+      }
+      if (!this.status.canTransitionTo(AuctionStatus.CANCELED)) {
+        throw new IllegalStateException("Không thể hủy phiên đã thanh toán");
       }
       this.status = AuctionStatus.CANCELED;
       this.version++;
@@ -268,7 +293,7 @@ public class Auction extends Entity implements Serializable {
   public void changeStatus(AuctionStatus newStatus) {
     lock.lock();
     try {
-      if (!canTransition(this.status, newStatus)) {
+      if (!this.status.canTransitionTo(newStatus)) {
         throw new AuctionException("Không thể chuyển " + this.status + " -> " + newStatus);
       }
       if (newStatus == AuctionStatus.PAID && !hasWinnerLocked()) {
@@ -539,18 +564,21 @@ public class Auction extends Entity implements Serializable {
   }
 
   private void scheduleAutoCloseLocked() {
+    if (serverManagedClock) {
+      return;
+    }
     long delayMillis = Duration.between(Instant.now(), endTime).toMillis();
     if (delayMillis <= 0) {
       finishInternal();
     } else {
-      autoCloseScheduler.schedule(this::closeIfExpired, delayMillis, TimeUnit.MILLISECONDS);
+      autoCloseScheduler.schedule(this::runAutoCloseCheck, delayMillis, TimeUnit.MILLISECONDS);
     }
   }
 
-  private void closeIfExpired() {
+  private void runAutoCloseCheck() {
     lock.lock();
     try {
-      if (this.status != AuctionStatus.RUNNING) {
+      if (serverManagedClock || this.status != AuctionStatus.RUNNING) {
         return;
       }
       Instant now = Instant.now();
