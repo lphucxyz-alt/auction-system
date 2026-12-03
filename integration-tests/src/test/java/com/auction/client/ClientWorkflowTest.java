@@ -210,6 +210,7 @@ class ClientWorkflowTest {
   @Test
   void serverSocketProtocolHandlesSubscribeLogoutAndBadRequests() throws Exception {
     AuctionApplication app = new AuctionApplication();
+    app.seedDemo();
     try (AuctionServer server = new AuctionServer(app, "127.0.0.1", 0)) {
       server.start();
       assertTrue(server.getPort() > 0);
@@ -228,14 +229,45 @@ class ClientWorkflowTest {
         assertEquals(MessageType.ERROR, errMsg.getType());
         assertEquals(ErrorCode.BAD_REQUEST, errMsg.getPayload().get("code").getAsString());
 
+        JsonObject unauthSub = new JsonObject();
+        unauthSub.addProperty("auctionId", "auc-100");
+        out.write(new Message(MessageType.SUBSCRIBE, "req-unauth", unauthSub).toJson() + "\n");
+        out.flush();
+        Message unauthErr = Message.fromJson(JsonLines.read(in));
+        assertEquals(MessageType.ERROR, unauthErr.getType());
+        assertEquals(ErrorCode.NOT_LOGGED_IN, unauthErr.getPayload().get("code").getAsString());
+
+        JsonObject loginPayload = new JsonObject();
+        loginPayload.addProperty("username", "bidder1");
+        loginPayload.addProperty("password", "DemoBidder123!");
+        out.write(new Message(MessageType.LOGIN, "req-login-1", loginPayload).toJson() + "\n");
+        out.flush();
+        Message loginResult = Message.fromJson(JsonLines.read(in));
+        assertEquals(MessageType.RESULT, loginResult.getType());
+        assertEquals(
+            "bidder1",
+            loginResult.getPayload().getAsJsonObject("user").get("username").getAsString());
+
+        Message listReq = new Message(MessageType.LIST_AUCTIONS, "req-list-1", new JsonObject());
+        out.write(listReq.toJson() + "\n");
+        out.flush();
+        Message listResult = Message.fromJson(JsonLines.read(in));
+        assertEquals(MessageType.RESULT, listResult.getType());
+        JsonArray auctions = listResult.getPayload().getAsJsonArray("auctions");
+        assertFalse(auctions.isEmpty());
+        String auctionId = auctions.get(0).getAsJsonObject().get("id").getAsString();
+
         JsonObject subPayload = new JsonObject();
-        subPayload.addProperty("auctionId", "auc-100");
+        subPayload.addProperty("auctionId", auctionId);
         Message subscribe = new Message(MessageType.SUBSCRIBE, "req-sub-1", subPayload);
         out.write(subscribe.toJson() + "\n");
         out.flush();
         Message subResult = Message.fromJson(JsonLines.read(in));
         assertEquals(MessageType.RESULT, subResult.getType());
         assertEquals("req-sub-1", subResult.getRequestId());
+        assertEquals(
+            auctionId,
+            subResult.getPayload().getAsJsonObject("auction").get("id").getAsString());
 
         Message unsubscribe = new Message("UNSUBSCRIBE", "req-unsub-1", subPayload);
         out.write(unsubscribe.toJson() + "\n");
