@@ -65,11 +65,6 @@ Các khối có viền đậm và dấu `...` trên sơ đồ tổng là các đ
 * **Vai C (`spike/socket-echo` — `server`):** Tầng TCP Socket server và lưu trữ (`ServerMain`, `AuctionServer`, `AuctionApplication`, `UserService`, `FileStore`). Mở rộng thêm `AuctionServer.Session`, khung gói tin JSON Lines (`Message`, `JsonLines`, `MessageType`), băm mật khẩu PBKDF2 (`PasswordHasher`), `ApiException` và bản ghi `FileStore.State`.
 * **Vai D & E (`feature/client-detail-ui`, `feature/maven-setup` — `client`):** Giao diện JavaFX MVC (`App`, `LoginController`, `MainController`, `SellerController`, `AdminController`, `AuctionConnection`). Mở rộng thêm `AuctionRow / ViewModel`, `UiAlerts` và gói `client.protocol` tách riêng hoàn toàn khỏi `server`.
 
-Xem sơ đồ chi tiết ngay trên nhánh `dev`:
-* Vai A & Vai B (`common`): [`common/README.md`](common/README.md)
-* Vai C & tầng server (`server`): [`server/README.md`](server/README.md)
-* Vai D & Vai E (`client`): [`client/README.md`](client/README.md)
-
 ### 3.3. Nguyên lý OOP & Design Patterns áp dụng
 
 * **Abstraction & Inheritance:** Lớp cơ sở trừu tượng `Entity` (định danh bất biến `UUID`, hỗ trợ `Serializable`) được kế thừa bởi `User` (`Bidder`, `Seller`, `Admin`) và `Item` (`Electronics`, `Art`, `Vehicle`).
