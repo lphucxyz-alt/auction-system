@@ -2,11 +2,11 @@
 package com.auction.common.model;
 
 public class Vehicle extends Item {
-
+    private static final long serialVersionUID = 1L;
     private long mileage;
 
     public Vehicle(String name, String description,
-                   double startingPrice, long mileage) {
+                   long startingPrice, long mileage) {
         super(name, description, startingPrice);
 
         if (mileage < 0) {
