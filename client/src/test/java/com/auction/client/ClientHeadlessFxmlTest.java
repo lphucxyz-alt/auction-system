@@ -18,6 +18,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +40,11 @@ class ClientHeadlessFxmlTest {
       ready.countDown();
     }
     assertTrue(ready.await(FX_WAIT_SECONDS, TimeUnit.SECONDS));
+  }
+
+  @AfterEach
+  void cleanupSession() {
+    ClientSession.close();
   }
 
   private static <T> T runOnFx(Callable<T> task) throws Exception {
@@ -87,40 +93,44 @@ class ClientHeadlessFxmlTest {
     SellerController.validateInput("Laptop Dell", "15000000");
 
     assertThrows(
-        IllegalArgumentException.class,
-        () -> SellerController.validateInput(" ", "1000"));
+        IllegalArgumentException.class, () -> SellerController.validateInput(" ", "1000"));
     assertThrows(
         IllegalArgumentException.class,
         () -> SellerController.validateInput("a".repeat(121), "1000"));
     assertThrows(
-        IllegalArgumentException.class,
-        () -> SellerController.validateInput("Item", ""));
+        IllegalArgumentException.class, () -> SellerController.validateInput("Item", ""));
+    assertThrows(
+        IllegalArgumentException.class, () -> SellerController.validateInput("Item", "0"));
+    assertThrows(
+        IllegalArgumentException.class, () -> SellerController.validateInput("Item", "99.5"));
     assertThrows(
         IllegalArgumentException.class,
-        () -> SellerController.validateInput("Item", "0"));
+        () -> SellerController.validateInput("Item", "1000000000000000"));
     assertThrows(
         IllegalArgumentException.class,
         () -> SellerController.validateInput("Item", "1000000000000001"));
     assertThrows(
-        IllegalArgumentException.class,
-        () -> SellerController.validateInput("Item", "abc"));
+        IllegalArgumentException.class, () -> SellerController.validateInput("Item", "abc"));
   }
 
   @Test
-  void allFourFxmlScreensLoadInHeadlessMonocleStage() throws Exception {
-    LoginController loginController = loadFxml("login.fxml", 400, 320);
+  void allFourFxmlScreensLoadSafelyWithoutMockRowsWhenDisconnected() throws Exception {
+    ClientSession.close();
+
+    LoginController loginController = loadFxml("login.fxml", 440, 380);
     assertNotNull(loginController);
 
-    MainController mainController = loadFxml("main.fxml", 680, 460);
+    MainController mainController = loadFxml("main.fxml", 960, 600);
     assertNotNull(mainController);
 
-    SellerController sellerController = loadFxml("seller.fxml", 680, 440);
+    SellerController sellerController = loadFxml("seller.fxml", 960, 620);
     assertNotNull(sellerController);
-    assertEquals(2, sellerController.getSellerItems().size());
+    assertTrue(sellerController.getSellerItems().isEmpty());
 
-    AdminController adminController = loadFxml("admin.fxml", 680, 440);
+    AdminController adminController = loadFxml("admin.fxml", 960, 620);
     assertNotNull(adminController);
-    assertEquals(3, adminController.getAllAuctions().size());
+    assertTrue(adminController.getAllAuctions().isEmpty());
+    assertTrue(adminController.getUsers().isEmpty());
   }
 
   private static <T> T loadFxml(String name, double width, double height) throws Exception {
