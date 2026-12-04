@@ -5,26 +5,31 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.Locale;
 
 public class InMemoryUserDao implements UserDao {
     private final Map<String, User> storage = new ConcurrentHashMap<>();
 
+    private String normalize(String username) {
+        return username == null ? null : username.trim().toLowerCase(Locale.ROOT);
+    }
+
     @Override
     public void save(User user) {
-        storage.put(user.getUsername().toLowerCase(), user);
+        if (user == null) throw new IllegalArgumentException("User không được null");
+        storage.put(normalize(user.getUsername()), user);
     }
 
     @Override
     public boolean saveIfAbsent(User user) {
-        return storage.putIfAbsent(user.getUsername().toLowerCase(), user) == null;
+        if (user == null) throw new IllegalArgumentException("User không được null");
+        return storage.putIfAbsent(normalize(user.getUsername()), user) == null;
     }
 
     @Override
     public User findByUsername(String username) {
-        if (username == null) {
-            return null;
-        }
-        return storage.get(username.toLowerCase());
+        String key = normalize(username);
+        return key == null ? null : storage.get(key);
     }
 
     @Override
@@ -34,9 +39,7 @@ public class InMemoryUserDao implements UserDao {
 
     @Override
     public boolean existsByUsername(String username) {
-        if (username == null) {
-            return false;
-        }
-        return storage.containsKey(username.toLowerCase());
+        String key = normalize(username);
+        return key != null && storage.containsKey(key);
     }
 }

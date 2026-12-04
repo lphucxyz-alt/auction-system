@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox spacing="10.0" prefWidth="960.0" prefHeight="620.0"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.auction.client.SellerController">
+  <padding>
+    <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
+  </padding>
+
+  <HBox alignment="CENTER_LEFT" spacing="10.0">
+    <Label text="QUẢN LÝ SẢN PHẨM ĐẤU GIÁ (SELLER)">
+      <font>
+        <Font name="System Bold" size="18.0" />
+      </font>
+    </Label>
+    <Region HBox.hgrow="ALWAYS" />
+    <Label fx:id="lblUserBadge" text="" style="-fx-text-fill: #1976D2; -fx-font-weight: bold;" />
+    <Button fx:id="btnBackToMain" text="Quay lại danh sách đấu giá" onAction="#handleBackToMain" />
+    <Button fx:id="btnLogout" text="Đăng xuất" onAction="#handleLogout" />
+  </HBox>
+
+  <SplitPane dividerPositions="0.45" VBox.vgrow="ALWAYS">
+    <VBox spacing="8.0">
+      <padding>
+        <Insets bottom="10.0" left="10.0" right="12.0" top="10.0" />
+      </padding>
+      <Label text="THÔNG TIN PHIÊN ĐẤU GIÁ" style="-fx-font-weight: bold; -fx-text-fill: #333333;" />
+
+      <Label text="Tên sản phẩm" />
+      <TextField fx:id="txtItemName" promptText="Tên sản phẩm (tối đa 120 ký tự)" />
+
+      <Label text="Mô tả sản phẩm" />
+      <TextArea fx:id="txtDescription" promptText="Mô tả, tình trạng, điều kiện nhận hàng"
+                prefRowCount="3" wrapText="true" />
+
+      <Label text="Loại sản phẩm / Giá khởi điểm (VNĐ nguyên)" />
+      <HBox spacing="8.0">
+        <ComboBox fx:id="cbItemType" prefWidth="150.0" />
+        <TextField fx:id="txtStartingPrice" promptText="Giá khởi điểm (VNĐ)" HBox.hgrow="ALWAYS" />
+      </HBox>
+
+      <Label text="Thuộc tính riêng (Điện tử: hãng/bảo hành • Tranh: tác giả/năm • Xe: hãng/km)"
+             wrapText="true" style="-fx-text-fill: #666666; -fx-font-size: 11px;" />
+      <HBox spacing="8.0">
+        <TextField fx:id="txtExtra1" promptText="Hãng sản xuất" HBox.hgrow="ALWAYS" />
+        <TextField fx:id="txtExtra2" promptText="Số tháng bảo hành" prefWidth="150.0" />
+      </HBox>
+
+      <Label text="Lịch đấu giá (Server tự mở hoặc bấm Bắt đầu ngay)"
+             style="-fx-text-fill: #666666; -fx-font-size: 11px;" />
+      <HBox spacing="8.0">
+        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+          <Label text="Mở sau (giây)" />
+          <TextField fx:id="txtDelay" promptText="Giây chờ" />
+        </VBox>
+        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+          <Label text="Thời lượng (giây)" />
+          <TextField fx:id="txtDuration" promptText="Thời lượng" />
+        </VBox>
+      </HBox>
+
+      <CheckBox fx:id="chkAntiSniping" text="Bật gia hạn cuối phiên (Anti-sniping +30s)" />
+
+      <HBox spacing="8.0" alignment="CENTER_LEFT">
+        <Button fx:id="btnCreate" text="Thêm sản phẩm" onAction="#handleCreateAuction"
+                style="-fx-background-color: #2e7d32; -fx-text-fill: white; -fx-font-weight: bold;" />
+        <Button fx:id="btnUpdate" text="Lưu sửa nháp" onAction="#handleUpdateAuction"
+                style="-fx-background-color: #1976d2; -fx-text-fill: white;" />
+        <Button fx:id="btnClear" text="Xóa form" onAction="#handleClearForm" />
+      </HBox>
+    </VBox>
+
+    <VBox spacing="8.0">
+      <padding>
+        <Insets bottom="10.0" left="12.0" right="10.0" top="10.0" />
+      </padding>
+      <HBox spacing="8.0" alignment="CENTER_LEFT">
+        <Label text="Danh sách phiên của tôi" style="-fx-font-weight: bold;" />
+        <Region HBox.hgrow="ALWAYS" />
+        <Button fx:id="btnRefresh" text="Làm mới" onAction="#handleRefresh" />
+        <Button fx:id="btnStart" text="Bắt đầu ngay" onAction="#handleStartAuction"
+                style="-fx-background-color: #0288d1; -fx-text-fill: white;" />
+        <Button fx:id="btnCancel" text="Hủy phiên" onAction="#handleCancelAuction"
+                style="-fx-background-color: #ef6c00; -fx-text-fill: white;" />
+        <Button fx:id="btnDelete" text="Xóa phiên" onAction="#handleRemoveItem"
+                style="-fx-background-color: #d32f2f; -fx-text-fill: white;" />
+      </HBox>
+
+      <TableView fx:id="sellerTable" VBox.vgrow="ALWAYS">
+        <columns>
+          <TableColumn fx:id="colName" text="Tên sản phẩm" prefWidth="185.0" />
+          <TableColumn fx:id="colCategory" text="Loại" prefWidth="95.0" />
+          <TableColumn fx:id="colPrice" text="Giá hiện tại" prefWidth="130.0" />
+          <TableColumn fx:id="colStatus" text="Trạng thái" prefWidth="95.0" />
+        </columns>
+      </TableView>
+    </VBox>
+  </SplitPane>
+
+  <Label fx:id="lblStatus" text="Sẵn sàng quản lý phiên đấu giá qua Socket."
+         wrapText="true" style="-fx-text-fill: #555555;" />
+</VBox>

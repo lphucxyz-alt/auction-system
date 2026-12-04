@@ -1,41 +1,53 @@
-
 package com.auction.common.model;
 
+import com.auction.common.util.Money;
+import java.util.Locale;
+
+/** Abstract auction item defining validated common metadata and polymorphic formatting. */
 public abstract class Item extends Entity {
+  private static final long serialVersionUID = 1L;
 
-    private String name;
-    private String description;
-    private double startingPrice;
+  private final String name;
+  private final String description;
+  private final long startingPrice;
 
-    protected Item(String name, String description, double startingPrice) {
-        super();
-
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Item name cannot be empty");
-        }
-
-        if (startingPrice < 0 || !Double.isFinite(startingPrice)) {
-            throw new IllegalArgumentException(
-                    "Starting price must be finite and non-negative");
-        }
-
-        this.name = name;
-        this.description = description;
-        this.startingPrice = startingPrice;
+  protected Item(String name, String description, long startingPrice) {
+    super();
+    if (name == null
+        || name.isBlank()
+        || name.length() > 120
+        || description == null
+        || description.length() > 4000) {
+      throw new IllegalArgumentException("Tên/mô tả sản phẩm không hợp lệ");
     }
+    Money.requireValidVnd(startingPrice);
+    this.name = name;
+    this.description = description;
+    this.startingPrice = startingPrice;
+  }
 
-    public String getName() {
-        return name;
-    }
+  public String getName() {
+    return name;
+  }
 
-    public String getDescription() {
-        return description;
-    }
+  public String getDescription() {
+    return description;
+  }
 
-    public double getStartingPrice() {
-        return startingPrice;
-    }
+  public long getStartingPrice() {
+    return startingPrice;
+  }
 
-    public abstract void printInfo();
+  /** Returns the canonical uppercase category identifier for protocol and UI display. */
+  public String getCategory() {
+    return getClass().getSimpleName().toUpperCase(Locale.ROOT);
+  }
+
+  /** Returns a concise human-readable summary suitable for logs and API snapshots. */
+  public String formatInfo() {
+    return "[" + getCategory() + "] " + name + " - khởi điểm " + startingPrice + " VND";
+  }
+
+  /** Prints item details to standard output polymorphically. */
+  public abstract void printInfo();
 }

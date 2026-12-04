@@ -1,0 +1,432 @@
+package com.auction.client;
+
+import com.auction.client.protocol.Message;
+import com.auction.client.protocol.MessageType;
+import com.auction.common.model.AuctionStatus;
+import com.auction.common.model.Role;
+import com.auction.common.util.Money;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.HBox;
+import javafx.stage.Stage;
+
+
+public class MainController {
+    private static final DateTimeFormatter TIME_FMT =
+            DateTimeFormatter.ofPattern("dd/MM HH:mm:ss").withZone(ZoneId.systemDefault());
+
+    @FXML private TableView<AuctionViewModel> table;
+    @FXML private TableColumn<AuctionViewModel, String> itemNameColumn;
+    @FXML private TableColumn<AuctionViewModel, String> priceColumn;
+    @FXML private TableColumn<AuctionViewModel, AuctionStatus> statusColumn;
+    @FXML private TableColumn<AuctionViewModel, String> leaderColumn;
+
+    @FXML private Label lblDetailCategory;
+    @FXML private Label lblDetailTitle;
+    @FXML private Label lblDetailDesc;
+    @FXML private Label lblDetailPrice;
+    @FXML private Label lblDetailLeader;
+    @FXML private Label lblCountdown;
+    @FXML private HBox boxBidControls;
+    @FXML private TextField txtBidAmount;
+    @FXML private Button btnPlaceBid;
+
+    @FXML private TableView<JsonObject> historyTable;
+    @FXML private TableColumn<JsonObject, String> colBidUser;
+    @FXML private TableColumn<JsonObject, String> colBidAmount;
+    @FXML private TableColumn<JsonObject, String> colBidTime;
+
+    @FXML private Label lblMessage;
+    @FXML private Label lblUserBadge;
+    @FXML private Button btnRoleWorkspace;
+
+    private final ObservableList<AuctionViewModel> auctionList = FXCollections.observableArrayList();
+    private final ObservableList<JsonObject> historyRows = FXCollections.observableArrayList();
+    private String subscribedAuctionId;
+    private Timeline countdownTimer;
+
+    @FXML
+    public void initialize() {
+        itemNameColumn.setCellValueFactory(new PropertyValueFactory<>("itemName"));
+        priceColumn.setCellValueFactory(
+                cell -> new ReadOnlyStringWrapper(cell.getValue().getFormattedPrice()));
+        statusColumn.setCellValueFactory(new PropertyValueFactory<>("status"));
+        leaderColumn.setCellValueFactory(
+                cell -> {
+                    String leader = cell.getValue().getLeaderName();
+                    return new ReadOnlyStringWrapper(leader.isEmpty() ? "—" : leader);
+                });
+        table.setItems(auctionList);
+
+        colBidUser.setCellValueFactory(
+                c -> new ReadOnlyStringWrapper(c.getValue().get("bidder").getAsString()));
+        colBidAmount.setCellValueFactory(
+                c ->
+                        new ReadOnlyStringWrapper(
+                                AuctionViewModel.formatVnd(c.getValue().get("amount").getAsLong())));
+        colBidTime.setCellValueFactory(
+                c ->
+                        new ReadOnlyStringWrapper(
+                                formatInstant(c.getValue().get("time").getAsString())));
+        historyTable.setItems(historyRows);
+
+        Role role = ClientSession.role();
+        lblUserBadge.setText(ClientSession.username() + " [" + role + "]");
+        if (role == Role.SELLER || role == Role.ADMIN) {
+            btnRoleWorkspace.setVisible(true);
+            btnRoleWorkspace.setManaged(true);
+            btnRoleWorkspace.setText(role == Role.SELLER ? "Màn hình Seller" : "Bảng Admin");
+        }
+
+        table
+                .getSelectionModel()
+                .selectedItemProperty()
+                .addListener((obs, oldSel, newSel) -> onSelectAuction(newSel));
+
+        AuctionConnection conn = ClientSession.connection();
+        if (conn != null) {
+            conn.onEvent(msg -> Platform.runLater(() -> handleServerEvent(msg)));
+            loadAuctionsFromServer();
+        }
+
+        countdownTimer =
+                new Timeline(
+                        new KeyFrame(javafx.util.Duration.seconds(1), e -> refreshCountdownLabel()));
+        countdownTimer.setCycleCount(Animation.INDEFINITE);
+        countdownTimer.play();
+    }
+
+    private void onSelectAuction(AuctionViewModel selected) {
+        renderDetail(selected);
+        AuctionConnection conn = ClientSession.connection();
+        if (conn == null || selected == null || selected.getId().isEmpty()) {
+            return;
+        }
+        if (subscribedAuctionId != null && !subscribedAuctionId.equals(selected.getId())) {
+            JsonObject unsub = new JsonObject();
+            unsub.addProperty("auctionId", subscribedAuctionId);
+            conn.request(MessageType.UNSUBSCRIBE, unsub);
+        }
+        subscribedAuctionId = selected.getId();
+        JsonObject sub = new JsonObject();
+        sub.addProperty("auctionId", subscribedAuctionId);
+        conn.request(MessageType.SUBSCRIBE, sub)
+                .whenComplete(
+                        (res, err) -> {
+                            if (err == null && res != null && res.has("auction")) {
+                                Platform.runLater(() -> mergeSnapshot(res.getAsJsonObject("auction")));
+                            }
+                        });
+    }
+
+    private void handleServerEvent(Message msg) {
+        JsonObject payload = msg.getPayload();
+        switch (msg.getType()) {
+            case MessageType.NEW_BID,
+                 MessageType.AUCTION_UPDATED,
+                 MessageType.AUCTION_FINISHED -> {
+                if (payload.has("auction")) {
+                    JsonObject snap = payload.getAsJsonObject("auction");
+                    mergeSnapshot(snap);
+                    if (MessageType.NEW_BID.equals(msg.getType())) {
+                        lblMessage.setText(
+                                "Giá mới cập nhật cho '"
+                                        + snap.get("name").getAsString()
+                                        + "': "
+                                        + AuctionViewModel.formatVnd(snap.get("currentPrice").getAsLong()));
+                    } else if (MessageType.AUCTION_FINISHED.equals(msg.getType())) {
+                        String winner = snap.get("winner").getAsString();
+                        lblMessage.setText(
+                                "Phiên '"
+                                        + snap.get("name").getAsString()
+                                        + "' đã kết thúc! "
+                                        + (winner.isEmpty() ? "Không có người đặt giá." : "Người thắng: " + winner));
+                    }
+                }
+            }
+            case MessageType.AUCTION_DELETED -> {
+                if (payload.has("deletedId")) {
+                    String deletedId = payload.get("deletedId").getAsString();
+                    auctionList.removeIf(vm -> deletedId.equals(vm.getId()));
+                    renderDetail(table.getSelectionModel().getSelectedItem());
+                }
+            }
+            default -> {
+                // Other events handled in subsequent iterations.
+            }
+        }
+    }
+
+    private void mergeSnapshot(JsonObject snapshot) {
+        String id = snapshot.get("id").getAsString();
+        long incomingVersion = snapshot.has("version") ? snapshot.get("version").getAsLong() : 0L;
+        AuctionViewModel target = null;
+        for (AuctionViewModel vm : auctionList) {
+            if (id.equals(vm.getId())) {
+                target = vm;
+                break;
+            }
+        }
+        if (target == null) {
+            AuctionViewModel created = AuctionViewModel.fromJson(snapshot);
+            auctionList.add(created);
+            if (table.getSelectionModel().getSelectedItem() == null) {
+                table.getSelectionModel().select(created);
+            }
+            return;
+        }
+        if (incomingVersion < target.getVersion()) {
+            return;
+        }
+        target.applyJson(snapshot);
+        table.refresh();
+        AuctionViewModel selected = table.getSelectionModel().getSelectedItem();
+        if (selected != null && id.equals(selected.getId())) {
+            renderDetail(target);
+        }
+    }
+
+    private void renderDetail(AuctionViewModel vm) {
+        boolean canBidRole = ClientSession.role() == Role.BIDDER;
+        boxBidControls.setVisible(canBidRole);
+        boxBidControls.setManaged(canBidRole);
+        if (vm == null) {
+            lblDetailCategory.setText("CHI TIẾT PHIÊN");
+            lblDetailTitle.setText("Chọn một phiên đấu giá bên trái");
+            lblDetailDesc.setText("");
+            lblDetailPrice.setText("— VNĐ");
+            lblDetailLeader.setText("");
+            lblCountdown.setText("");
+            historyRows.clear();
+            btnPlaceBid.setDisable(true);
+            return;
+        }
+
+        lblDetailCategory.setText(vm.getCategory() + " • " + vm.getStatus());
+        lblDetailTitle.setText(vm.getItemName());
+        JsonObject raw = vm.getRawJson();
+        String itemInfo =
+                raw != null && raw.has("itemInfo") ? raw.get("itemInfo").getAsString() : vm.getCategory();
+        lblDetailDesc.setText(
+                vm.getDescription()
+                        + "\n"
+                        + itemInfo
+                        + " | Người bán: "
+                        + (vm.getSellerName().isEmpty() ? "—" : vm.getSellerName()));
+        lblDetailPrice.setText(vm.getFormattedPrice());
+
+        if (vm.getStatus() == AuctionStatus.FINISHED || vm.getStatus() == AuctionStatus.PAID) {
+            lblDetailLeader.setText(
+                    vm.getWinnerName().isEmpty()
+                            ? "Kết quả: Không có người thắng"
+                            : "Người thắng cuộc: " + vm.getWinnerName());
+        } else {
+            lblDetailLeader.setText(
+                    vm.getLeaderName().isEmpty()
+                            ? "Chưa có lượt đặt giá nào"
+                            : "Đang dẫn đầu: " + vm.getLeaderName());
+        }
+        btnPlaceBid.setDisable(vm.getStatus() != AuctionStatus.RUNNING);
+
+        List<JsonObject> bids = new ArrayList<>();
+        if (raw != null && raw.has("history")) {
+            for (JsonElement elem : raw.getAsJsonArray("history")) {
+                bids.add(elem.getAsJsonObject());
+            }
+        }
+        Collections.reverse(bids);
+        historyRows.setAll(bids);
+        refreshCountdownLabel();
+    }
+
+    private void refreshCountdownLabel() {
+        AuctionViewModel vm = table.getSelectionModel().getSelectedItem();
+        if (vm == null || vm.getEndTime().isEmpty()) {
+            lblCountdown.setText("");
+            return;
+        }
+        try {
+            Instant start = Instant.parse(vm.getStartTime());
+            Instant end = Instant.parse(vm.getEndTime());
+            Instant now = Instant.now();
+            if (vm.getStatus() == AuctionStatus.OPEN) {
+                long waitSec = Math.max(0L, Duration.between(now, start).getSeconds());
+                lblCountdown.setText("Chưa mở • Sẽ bắt đầu sau " + waitSec + " giây");
+            } else if (vm.getStatus() == AuctionStatus.RUNNING) {
+                long leftSec = Math.max(0L, Duration.between(now, end).getSeconds());
+                lblCountdown.setText(
+                        "Thời gian còn lại: " + (leftSec / 60) + " phút " + (leftSec % 60) + " giây");
+            } else {
+                lblCountdown.setText("Trạng thái phiên: " + vm.getStatus());
+            }
+        } catch (RuntimeException ignored) {
+            lblCountdown.setText("");
+        }
+    }
+
+    private void loadAuctionsFromServer() {
+        AuctionConnection conn = ClientSession.connection();
+        if (conn == null) {
+            return;
+        }
+        conn.request(MessageType.LIST_AUCTIONS, new JsonObject())
+                .whenComplete(
+                        (res, error) ->
+                                Platform.runLater(
+                                        () -> {
+                                            if (error != null) {
+                                                lblMessage.setText(
+                                                        "Lỗi tải danh sách: " + LoginController.extractMessage(error));
+                                                return;
+                                            }
+                                            String keepId =
+                                                    table.getSelectionModel().getSelectedItem() != null
+                                                            ? table.getSelectionModel().getSelectedItem().getId()
+                                                            : null;
+                                            JsonArray array = res.getAsJsonArray("auctions");
+                                            auctionList.clear();
+                                            AuctionViewModel toSelect = null;
+                                            for (JsonElement elem : array) {
+                                                AuctionViewModel vm = AuctionViewModel.fromJson(elem.getAsJsonObject());
+                                                auctionList.add(vm);
+                                                if (keepId != null && keepId.equals(vm.getId())) {
+                                                    toSelect = vm;
+                                                }
+                                            }
+                                            if (toSelect != null) {
+                                                table.getSelectionModel().select(toSelect);
+                                            } else if (!auctionList.isEmpty()) {
+                                                table.getSelectionModel().selectFirst();
+                                            }
+                                        }));
+    }
+
+    @FXML
+    private void handleRefresh(ActionEvent event) {
+        loadAuctionsFromServer();
+    }
+
+    @FXML
+    private void handlePlaceBid(ActionEvent event) {
+        AuctionViewModel selected = table.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            UiAlerts.show(Alert.AlertType.WARNING, "Chưa chọn phiên", "Vui lòng chọn một phiên đấu giá!");
+            return;
+        }
+        long amount;
+        try {
+            amount = Money.parseVnd(txtBidAmount.getText());
+        } catch (IllegalArgumentException e) {
+            UiAlerts.show(Alert.AlertType.WARNING, "Mức giá không hợp lệ", e.getMessage());
+            return;
+        }
+        AuctionConnection conn = ClientSession.connection();
+        if (conn == null) {
+            UiAlerts.show(Alert.AlertType.ERROR, "Mất kết nối", "Không có kết nối tới máy chủ!");
+            return;
+        }
+
+        btnPlaceBid.setDisable(true);
+        JsonObject payload = new JsonObject();
+        payload.addProperty("auctionId", selected.getId());
+        payload.addProperty("amount", amount);
+        conn.request(MessageType.PLACE_BID, payload)
+                .whenComplete(
+                        (res, err) ->
+                                Platform.runLater(
+                                        () -> {
+                                            btnPlaceBid.setDisable(selected.getStatus() != AuctionStatus.RUNNING);
+                                            if (err != null) {
+                                                UiAlerts.show(
+                                                        Alert.AlertType.ERROR,
+                                                        "Đặt giá thất bại",
+                                                        LoginController.extractMessage(err));
+                                                return;
+                                            }
+                                            txtBidAmount.clear();
+                                            if (res.has("auction")) {
+                                                mergeSnapshot(res.getAsJsonObject("auction"));
+                                            }
+                                            lblMessage.setText(
+                                                    "Đặt giá thành công: " + AuctionViewModel.formatVnd(amount));
+                                        }));
+    }
+
+    @FXML
+    private void handleOpenRoleScreen(ActionEvent event) {
+        stopTimer();
+        String fxml = ClientSession.role() == Role.SELLER ? "seller.fxml" : "admin.fxml";
+        try {
+            Parent root = FXMLLoader.load(getClass().getResource(fxml));
+            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+            stage.setScene(new Scene(root, 960, 600));
+            stage.show();
+        } catch (IOException e) {
+            UiAlerts.show(Alert.AlertType.ERROR, "Lỗi chuyển màn hình", e.getMessage());
+        }
+    }
+
+    @FXML
+    private void handleLogout(ActionEvent event) {
+        stopTimer();
+        AuctionConnection conn = ClientSession.connection();
+        if (conn != null) {
+            conn.request(MessageType.LOGOUT, new JsonObject());
+        }
+        ClientSession.close();
+        try {
+            Parent root = FXMLLoader.load(getClass().getResource("login.fxml"));
+            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+            stage.setScene(new Scene(root, 440, 380));
+            stage.setTitle("Online Auction System - Đăng nhập");
+            stage.show();
+        } catch (IOException e) {
+            UiAlerts.show(Alert.AlertType.ERROR, "Lỗi điều hướng", e.getMessage());
+        }
+    }
+
+    private void stopTimer() {
+        if (countdownTimer != null) {
+            countdownTimer.stop();
+        }
+    }
+
+    private static String formatInstant(String iso) {
+        try {
+            return TIME_FMT.format(Instant.parse(iso));
+        } catch (RuntimeException e) {
+            return iso;
+        }
+    }
+}
+
+
