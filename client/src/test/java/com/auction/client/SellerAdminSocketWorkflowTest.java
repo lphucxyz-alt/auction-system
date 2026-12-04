@@ -37,6 +37,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
@@ -157,6 +158,7 @@ class SellerAdminSocketWorkflowTest {
               textField(stage, "#txtExtra2").setText("2025");
               textField(stage, "#txtDelay").setText("600");
               textField(stage, "#txtDuration").setText("240");
+              ((CheckBox) stage.getScene().lookup("#chkAntiSniping")).setSelected(true);
               button(stage, "#btnCreate").fire();
               return null;
             });
@@ -171,6 +173,7 @@ class SellerAdminSocketWorkflowTest {
         assertEquals(2025L, createMsg.getPayload().get("extra2").getAsLong());
         assertEquals(600L, createMsg.getPayload().get("startDelaySeconds").getAsLong());
         assertEquals(240L, createMsg.getPayload().get("durationSeconds").getAsLong());
+        assertTrue(createMsg.getPayload().get("antiSniping").getAsBoolean());
 
         // 4. Select created OPEN lot and edit name/description ONLY -> schedule fields omitted!
         fx(
