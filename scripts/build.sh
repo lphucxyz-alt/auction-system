@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mvn -B -ntp clean verify
+source scripts/env.sh
+mvn "${AUCTION_MAVEN_ARGS[@]}" -B -ntp clean verify

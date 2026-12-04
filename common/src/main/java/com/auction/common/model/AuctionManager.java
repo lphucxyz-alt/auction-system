@@ -1,60 +1,55 @@
 package com.auction.common.model;
 
-import java.time.LocalDateTime;
 import java.util.Collection;
-import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class AuctionManager {
-    private static final AuctionManager INSTANCE = new AuctionManager();
+/**
+ * Thread-safe Singleton catalog managing domain {@link Item} instances.
+ *
+ * <p>Scoped strictly to Role A (domain catalog): auction lifecycle and bidding live in Role B's
+ * {@code Auction} and {@code AuctionApplication}.
+ */
+public final class AuctionManager {
+  private static final AuctionManager INSTANCE = new AuctionManager();
 
-    private final Map<String, Item> items = new ConcurrentHashMap<>();
-    private final Map<String, Auction> auctions = new ConcurrentHashMap<>();
+  private final Map<String, Item> items = new ConcurrentHashMap<>();
 
-    private AuctionManager() {}
+  private AuctionManager() {}
 
-    public static AuctionManager getInstance() {
-        return INSTANCE;
+  /** Returns the single shared manager instance. */
+  public static AuctionManager getInstance() {
+    return INSTANCE;
+  }
+
+  /**
+   * Registers a new item in the catalog.
+   *
+   * @param item item to add
+   * @throws IllegalArgumentException if {@code item} is null or already registered
+   */
+  public void addItem(Item item) {
+    if (item == null) {
+      throw new IllegalArgumentException("Item cannot be null");
     }
-
-    public void addItem(Item item) {
-        if (item == null) {
-            throw new IllegalArgumentException("Item cannot be null");
-        }
-        if (items.putIfAbsent(item.getId(), item) != null) {
-            throw new IllegalArgumentException("Item already exists: " + item.getId());
-        }
+    if (items.putIfAbsent(item.getId(), item) != null) {
+      throw new IllegalArgumentException("Item already exists: " + item.getId());
     }
+  }
 
-    public Item findItem(String id) {
-        return id == null ? null : items.get(id);
-    }
+  /** Finds a registered item by identifier, or returns {@code null} if absent. */
+  public Item findItem(String id) {
+    return id == null ? null : items.get(id);
+  }
 
-    public boolean removeItem(String id) {
-        return id != null && items.remove(id) != null;
-    }
+  /** Removes a registered item by identifier. */
+  public boolean removeItem(String id) {
+    return id != null && items.remove(id) != null;
+  }
 
-    public Collection<Item> getAllItems() {
-        return Collections.unmodifiableCollection(items.values());
-    }
-
-    public Auction createAuction(Item item, LocalDateTime startTime, LocalDateTime endTime) {
-        Auction auction = new Auction(item, startTime, endTime);
-        items.putIfAbsent(item.getId(), item);
-        auctions.put(auction.getId(), auction);
-        return auction;
-    }
-
-    public Auction findAuction(String id) {
-        return id == null ? null : auctions.get(id);
-    }
-
-    public boolean removeAuction(String id) {
-        return id != null && auctions.remove(id) != null;
-    }
-
-    public Collection<Auction> getAllAuctions() {
-        return Collections.unmodifiableCollection(auctions.values());
-    }
+  /** Returns an immutable snapshot of all registered items. */
+  public Collection<Item> getAllItems() {
+    return List.copyOf(items.values());
+  }
 }
