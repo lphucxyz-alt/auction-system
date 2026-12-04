@@ -2,15 +2,27 @@ package com.auction.server.dao;
 
 import com.auction.common.model.Auction;
 import com.auction.common.model.User;
-import java.io.*;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.ObjectInputFilter;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.io.Serializable;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
-import java.nio.file.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Server-only serialization DAO protected by an exclusive process lock and atomic writes. */
 public final class FileStore implements AutoCloseable {
-  public record State(int schema, ArrayList<User> users, ArrayList<Auction> auctions) implements Serializable {
+  /** Versioned server-local serialization snapshot. */
+  public record State(int schema, ArrayList<User> users, ArrayList<Auction> auctions)
+      implements Serializable {
+    /** Creates a schema v1 snapshot copying the supplied user and auction collections. */
     public State(List<User> users, List<Auction> auctions) {
       this(1, new ArrayList<>(users), new ArrayList<>(auctions));
     }
@@ -21,10 +33,13 @@ public final class FileStore implements AutoCloseable {
   private final FileLock lock;
   private boolean closed;
 
+  /** Opens and locks the server data directory, rejecting concurrent processes. */
   public FileStore(Path directory) throws IOException {
     Files.createDirectories(directory);
     file = directory.resolve("auction-state.bin");
-    channel = FileChannel.open(directory.resolve("server.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+    channel =
+        FileChannel.open(
+            directory.resolve("server.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
     FileLock acquired;
     try {
       acquired = channel.tryLock();
@@ -39,30 +54,54 @@ public final class FileStore implements AutoCloseable {
     lock = acquired;
   }
 
+  /** Loads the snapshot through an allow-listing {@link ObjectInputFilter}. */
   public synchronized State load() throws IOException {
     checkOpen();
-    if (!Files.exists(file)) return new State(List.of(), List.of());
+    if (!Files.exists(file)) {
+      return new State(List.of(), List.of());
+    }
     try (ObjectInputStream in = new ObjectInputStream(Files.newInputStream(file))) {
-      in.setObjectInputFilter(info -> {
-        if (info.arrayLength() > 1_000_000 || info.depth() > 40 || info.references() > 1_000_000 || info.streamBytes() > 100_000_000) return ObjectInputFilter.Status.REJECTED;
-        Class<?> type = info.serialClass();
-        if (type == null) return ObjectInputFilter.Status.UNDECIDED;
-        while (type.isArray()) type = type.getComponentType();
-        return type.isPrimitive() || type.getName().startsWith("com.auction.common.model.") || type == State.class || type.getName().startsWith("java.lang.") || type.getName().startsWith("java.time.") || type.getName().startsWith("java.util.") ? ObjectInputFilter.Status.ALLOWED : ObjectInputFilter.Status.REJECTED;
-      });
+      in.setObjectInputFilter(
+          info -> {
+            if (info.arrayLength() > 1_000_000
+                || info.depth() > 40
+                || info.references() > 1_000_000
+                || info.streamBytes() > 100_000_000) {
+              return ObjectInputFilter.Status.REJECTED;
+            }
+            Class<?> type = info.serialClass();
+            if (type == null) {
+              return ObjectInputFilter.Status.UNDECIDED;
+            }
+            while (type.isArray()) {
+              type = type.getComponentType();
+            }
+            return type.isPrimitive()
+                    || type.getName().startsWith("com.auction.common.model.")
+                    || type == State.class
+                    || type.getName().startsWith("java.lang.")
+                    || type.getName().startsWith("java.time.")
+                    || type.getName().startsWith("java.util.")
+                ? ObjectInputFilter.Status.ALLOWED
+                : ObjectInputFilter.Status.REJECTED;
+          });
       Object value = in.readObject();
-      if (!(value instanceof State state) || state.schema() != 1) throw new IOException("Định dạng snapshot không được hỗ trợ");
+      if (!(value instanceof State state) || state.schema() != 1) {
+        throw new IOException("Định dạng snapshot không được hỗ trợ");
+      }
       return state;
     } catch (ClassNotFoundException | RuntimeException e) {
       throw new IOException("Không đọc được snapshot; dữ liệu gốc được giữ nguyên", e);
     }
   }
 
+  /** Serializes and fsyncs a temporary snapshot before atomically replacing the live file. */
   public synchronized void save(State state) throws IOException {
     checkOpen();
     Path temp = Files.createTempFile(file.getParent(), "snapshot-", ".tmp");
     try {
-      try (FileOutputStream stream = new FileOutputStream(temp.toFile()); ObjectOutputStream out = new ObjectOutputStream(stream)) {
+      try (FileOutputStream stream = new FileOutputStream(temp.toFile());
+          ObjectOutputStream out = new ObjectOutputStream(stream)) {
         out.writeObject(state);
         out.flush();
         stream.getFD().sync();
@@ -75,12 +114,20 @@ public final class FileStore implements AutoCloseable {
 
   @Override
   public synchronized void close() throws IOException {
-    if (closed) return;
+    if (closed) {
+      return;
+    }
     closed = true;
-    try { lock.release(); } finally { channel.close(); }
+    try {
+      lock.release();
+    } finally {
+      channel.close();
+    }
   }
 
   private void checkOpen() throws IOException {
-    if (closed || !channel.isOpen() || !lock.isValid()) throw new IOException("Kho dữ liệu đã đóng");
+    if (closed || !channel.isOpen() || !lock.isValid()) {
+      throw new IOException("Kho dữ liệu đã đóng");
+    }
   }
 }
