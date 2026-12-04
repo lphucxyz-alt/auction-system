@@ -42,4 +42,12 @@ class FileStoreTest {
       assertThrows(InvalidClassException.class, store::load);
     }
   }
+   @Test
+  void storeLocksAndPreventsMultipleProcesses() throws Exception {
+    // Mở FileStore thứ nhất (sẽ chiếm khóa file)
+    try (FileStore store1 = new FileStore(directory)) {
+      // Cố tình mở FileStore thứ hai trên cùng thư mục -> Phải văng lỗi IOException
+      assertThrows(IOException.class, () -> new FileStore(directory));
+    }
+  }
 }

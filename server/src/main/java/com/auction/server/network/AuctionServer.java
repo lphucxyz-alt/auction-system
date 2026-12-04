@@ -61,6 +61,7 @@ public final class AuctionServer implements AutoCloseable {
           Socket socket = server.accept();
           if (sessions.size() >= 64) { socket.close(); continue; }
           socket.setTcpNoDelay(true);
+          socket.setSoTimeout(5 * 60 * 1000);
           Session session = new Session(socket);
           sessions.add(session);
           workers.submit(session::run);
