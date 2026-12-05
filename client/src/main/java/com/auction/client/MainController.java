@@ -59,6 +59,7 @@ public class MainController {
     @FXML private HBox boxBidControls;
     @FXML private TextField txtBidAmount;
     @FXML private Button btnPlaceBid;
+    @FXML private Button btnPayWinner;
 
     @FXML private TableView<JsonObject> historyTable;
     @FXML private TableColumn<JsonObject, String> colBidUser;
@@ -233,6 +234,13 @@ public class MainController {
         boolean canBidRole = ClientSession.role() == Role.BIDDER;
         boxBidControls.setVisible(canBidRole);
         boxBidControls.setManaged(canBidRole);
+        boolean canPay =
+                vm != null
+                        && vm.getStatus() == AuctionStatus.FINISHED
+                        && !vm.getWinnerId().isEmpty()
+                        && vm.getWinnerId().equals(ClientSession.userId());
+        btnPayWinner.setVisible(canPay);
+        btnPayWinner.setManaged(canPay);
         if (vm == null) {
             lblDetailCategory.setText("CHI TIẾT PHIÊN");
             lblDetailTitle.setText("Chọn một phiên đấu giá bên trái");
@@ -396,6 +404,37 @@ public class MainController {
     }
 
     @FXML
+    private void handlePayWinner(ActionEvent event) {
+        AuctionViewModel selected = table.getSelectionModel().getSelectedItem();
+        AuctionConnection conn = ClientSession.connection();
+        if (selected == null || conn == null) {
+            return;
+        }
+        JsonObject payload = new JsonObject();
+        payload.addProperty("auctionId", selected.getId());
+        conn.request(MessageType.PAY_AUCTION, payload)
+                .whenComplete(
+                        (res, err) ->
+                                Platform.runLater(
+                                        () -> {
+                                            if (err != null) {
+                                                UiAlerts.show(
+                                                        Alert.AlertType.ERROR,
+                                                        "Không thể thanh toán",
+                                                        LoginController.extractMessage(err));
+                                                return;
+                                            }
+                                            if (res.has("auction")) {
+                                                mergeSnapshot(res.getAsJsonObject("auction"));
+                                            }
+                                            UiAlerts.show(
+                                                    Alert.AlertType.INFORMATION,
+                                                    "Thanh toán thành công",
+                                                    "Phiên đấu giá đã chuyển sang trạng thái PAID!");
+                                        }));
+    }
+
+    @FXML
     private void handleOpenRoleScreen(ActionEvent event) {
         stopTimer();
         String fxml = ClientSession.role() == Role.SELLER ? "seller.fxml" : "admin.fxml";
@@ -461,6 +500,7 @@ public class MainController {
         }
     }
 }
+
 
 
 

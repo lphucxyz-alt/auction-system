@@ -1,5 +1,6 @@
 package com.auction.client.protocol;
 
+/** Protocol message type constants used by the JavaFX client. */
 public final class MessageType {
     private MessageType() {}
 
@@ -16,6 +17,7 @@ public final class MessageType {
     public static final String START_AUCTION = "START_AUCTION";
     public static final String CANCEL_AUCTION = "CANCEL_AUCTION";
     public static final String PLACE_BID = "PLACE_BID";
+    public static final String PAY_AUCTION = "PAY_AUCTION";
     public static final String LIST_USERS = "LIST_USERS";
 
     public static final String RESULT = "RESULT";
@@ -26,6 +28,7 @@ public final class MessageType {
     public static final String AUCTION_DELETED = "AUCTION_DELETED";
     public static final String KICKED_OUT = "KICKED_OUT";
 }
+
 
 
 
