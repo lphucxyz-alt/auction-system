@@ -68,6 +68,9 @@
                 <Button fx:id="btnPlaceBid" text="Đặt giá ngay" onAction="#handlePlaceBid"
                         style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-font-weight: bold;" />
             </HBox>
+            <Button fx:id="btnPayWinner" text="Xác nhận thanh toán (mô phỏng)" onAction="#handlePayWinner"
+                    visible="false" managed="false"
+                    style="-fx-background-color: #2e7d32; -fx-text-fill: white; -fx-font-weight: bold;" />
 
             <Label text="Lịch sử đặt giá trực tiếp:" style="-fx-font-weight: bold;" />
             <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
@@ -82,5 +85,6 @@
 
     <Label fx:id="lblMessage" text="Sẵn sàng nhận cập nhật realtime qua Socket." style="-fx-text-fill: #555555;" />
 </VBox>
+
 
 
