@@ -39,7 +39,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 
-
+/** Realtime bidding workspace subscribing to server push events without polling. */
 public class MainController {
     private static final DateTimeFormatter TIME_FMT =
             DateTimeFormatter.ofPattern("dd/MM HH:mm:ss").withZone(ZoneId.systemDefault());
@@ -74,6 +74,7 @@ public class MainController {
     private String subscribedAuctionId;
     private Timeline countdownTimer;
 
+    /** Binds table columns, registers Socket push listener, and loads live auctions. */
     @FXML
     public void initialize() {
         itemNameColumn.setCellValueFactory(new PropertyValueFactory<>("itemName"));
@@ -115,6 +116,12 @@ public class MainController {
         AuctionConnection conn = ClientSession.connection();
         if (conn != null) {
             conn.onEvent(msg -> Platform.runLater(() -> handleServerEvent(msg)));
+            conn.onDisconnect(
+                    err ->
+                            Platform.runLater(
+                                    () ->
+                                            returnToLoginOnSessionLoss(
+                                                    "Mất kết nối tới máy chủ: " + LoginController.extractMessage(err))));
             loadAuctionsFromServer();
         }
 
@@ -179,6 +186,13 @@ public class MainController {
                     auctionList.removeIf(vm -> deletedId.equals(vm.getId()));
                     renderDetail(table.getSelectionModel().getSelectedItem());
                 }
+            }
+            case MessageType.KICKED_OUT -> {
+                String reason =
+                        payload.has("message")
+                                ? payload.get("message").getAsString()
+                                : "Tài khoản đã đăng nhập ở thiết bị khác.";
+                returnToLoginOnSessionLoss(reason);
             }
             default -> {
                 // Other events handled in subsequent iterations.
@@ -414,6 +428,25 @@ public class MainController {
         }
     }
 
+    private void returnToLoginOnSessionLoss(String reason) {
+        stopTimer();
+        ClientSession.close();
+        if (table == null || table.getScene() == null) {
+            return;
+        }
+        Stage stage = (Stage) table.getScene().getWindow();
+        if (stage == null) {
+            return;
+        }
+        try {
+            Parent root = FXMLLoader.load(getClass().getResource("login.fxml"));
+            stage.setScene(new Scene(root, 440, 380));
+            stage.setTitle("Online Auction System - Đăng nhập (" + reason + ")");
+        } catch (IOException ignored) {
+            lblMessage.setText(reason);
+        }
+    }
+
     private void stopTimer() {
         if (countdownTimer != null) {
             countdownTimer.stop();
@@ -428,5 +461,6 @@ public class MainController {
         }
     }
 }
+
 
 
