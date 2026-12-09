@@ -88,7 +88,6 @@ class AuctionApplicationTest {
       createPayload.addProperty("startingPrice", 20_000_000L);
       createPayload.addProperty("startDelaySeconds", 300L);
       createPayload.addProperty("durationSeconds", 1L);
-      createPayload.addProperty("antiSniping", false);
 
       JsonObject created = app.execute(seller, "CREATE_AUCTION", createPayload);
       JsonObject snap = created.getAsJsonObject("auction");
@@ -126,13 +125,12 @@ class AuctionApplicationTest {
           assertThrows(ApiException.class, () -> app.execute(bidder2, "PLACE_BID", lowBid));
       assertEquals(ErrorCode.INVALID_BID, invalidBid.getCode());
 
-      JsonObject autoBid = new JsonObject();
-      autoBid.addProperty("auctionId", auctionId);
-      autoBid.addProperty("maxBid", 25_000_000L);
-      autoBid.addProperty("increment", 500_000L);
-      JsonObject autoRes = app.execute(bidder2, "AUTO_BID", autoBid);
-      assertEquals(22_500_000L, autoRes.getAsJsonObject("auction").get("currentPrice").getAsLong());
-      assertEquals("bidder2", autoRes.getAsJsonObject("auction").get("leader").getAsString());
+      JsonObject bid2 = new JsonObject();
+      bid2.addProperty("auctionId", auctionId);
+      bid2.addProperty("amount", 22_500_000L);
+      JsonObject bid2Res = app.execute(bidder2, "PLACE_BID", bid2);
+      assertEquals(22_500_000L, bid2Res.getAsJsonObject("auction").get("currentPrice").getAsLong());
+      assertEquals("bidder2", bid2Res.getAsJsonObject("auction").get("leader").getAsString());
 
       Thread.sleep(1150L);
       app.tick();
