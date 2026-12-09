@@ -92,6 +92,12 @@ flowchart LR
 
 ![Sơ đồ lớp hệ thống](BDN7.drawio.png)
 
+#### Sơ đồ lớp chi tiết cụm Client (Vai D & Vai E)
+
+![Sơ đồ lớp chi tiết Vai D và E](docs/diagrams/04-vai-DE-client.png)
+
+* **Phạm vi Vai E:** Quản lý sơ đồ tổng quan [`BDN7.drawio`](BDN7.drawio), phối hợp cụm Client JavaFX (`SellerController`, `AdminController` — [`docs/diagrams/04-vai-DE-client.drawio`](docs/diagrams/04-vai-DE-client.drawio)), kiến trúc 4 module Maven, Fat JAR, kiểm thử Headless Monocle, Checkstyle 0 lỗi, JaCoCo và CI/CD.
+
 > Chi tiết giao thức trao đổi xem tại [`docs/protocol.md`](docs/protocol.md), quyết định thiết kế tại [`docs/decisions.md`](docs/decisions.md), và lộ trình 15 tuần 5 vai tại [`docs/weekly.md`](docs/weekly.md).
 
 ---
