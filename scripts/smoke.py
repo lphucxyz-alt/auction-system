@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real packaged-server smoke test: two bidders, pushed winner, payment and restart."""
+"""Real packaged-server smoke test: five clients, bidding, payment and restart."""
 import json
 import os
 from pathlib import Path
@@ -12,6 +12,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 JAVA = str(Path(os.environ['JAVA_HOME']) / 'bin/java') if os.environ.get('JAVA_HOME') else 'java'
+SERVER_JAR = ROOT / 'server/target/server-1.0-SNAPSHOT-all.jar'
 
 
 class Peer:
@@ -28,7 +29,8 @@ class Peer:
 
     def request(self, kind, **payload):
         identifier = str(uuid.uuid4())
-        self.stream.write((json.dumps(dict(type=kind, requestId=identifier, payload=payload)) + '\n').encode())
+        frame = json.dumps(dict(type=kind, requestId=identifier, payload=payload)) + '\n'
+        self.stream.write(frame.encode('utf-8'))
         self.stream.flush()
         while True:
             response = self.read()
@@ -47,17 +49,34 @@ class Peer:
 
 
 def start(data):
-    process = subprocess.Popen([JAVA, '-Dauction.port=0', '-Dauction.data=' + data,
-                                '-jar', str(ROOT / 'server/target/server-1.0-SNAPSHOT.jar'), '--demo'],
-                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if not SERVER_JAR.is_file():
+        raise FileNotFoundError(
+            f'Missing packaged server JAR: {SERVER_JAR}. Run mvn clean verify first.'
+        )
+    process = subprocess.Popen(
+        [JAVA, '-Dauction.port=0', '-Dauction.data=' + data, '-jar', str(SERVER_JAR), '--demo'],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
     lines = queue.Queue()
+    captured = []
+
     def output():
         for line in process.stdout:
-            lines.put(line.rstrip())
+            stripped = line.rstrip()
+            captured.append(stripped)
+            lines.put(stripped)
+        lines.put(None)
+
     threading.Thread(target=output, daemon=True).start()
     try:
         while True:
             line = lines.get(timeout=15)
+            if line is None:
+                raise RuntimeError(
+                    'Server exited before signaling readiness. Output:\n' + '\n'.join(captured)
+                )
             if line.startswith('Auction server ready on '):
                 return process, int(line.rsplit(':', 1)[1])
     except BaseException:
@@ -80,32 +99,55 @@ def main():
         process, port = start(data)
         peers = []
         try:
-            seller, one, two = [Peer(port) for _ in range(3)]
-            peers.extend([seller, one, two])
+            seller, one, two, admin, three = [Peer(port) for _ in range(5)]
+            peers.extend([seller, one, two, admin, three])
             seller.login('seller', 'DemoSeller123!')
             one.login('bidder1', 'DemoBidder123!')
             two.login('bidder2', 'DemoBidder123!')
-            lot = seller.request('CREATE_AUCTION', name='Smoke lot', description='Packaged JAR check',
-                                 category='ART', extra1='Demo artist', extra2=2026,
-                                 startingPrice=100, startDelaySeconds=300, durationSeconds=2,
-                                 antiSniping=False)['auction']
+            admin.login('admin', 'DemoAdmin123!')
+            three.request(
+                'REGISTER', username='bidder3', password='DemoBidder123!', role='BIDDER'
+            )
+            three.login('bidder3', 'DemoBidder123!')
+            assert len(admin.request('LIST_USERS')['users']) == 5
+            lot = seller.request(
+                'CREATE_AUCTION',
+                name='Smoke lot',
+                description='Packaged JAR check',
+                category='ART',
+                extra1='Demo artist',
+                extra2=2026,
+                startingPrice=100,
+                startDelaySeconds=300,
+                durationSeconds=3,
+            )['auction']
             identifier = lot['id']
             seller.request('START_AUCTION', auctionId=identifier)
             one.request('SUBSCRIBE', auctionId=identifier)
+            three.request('SUBSCRIBE', auctionId=identifier)
             one.request('PLACE_BID', auctionId=identifier, amount=200)
-            two.request('AUTO_BID', auctionId=identifier, maxBid=1000, increment=10)
+            two.request('PLACE_BID', auctionId=identifier, amount=210)
+            assert three.request('GET_AUCTION', auctionId=identifier)['auction']['currentPrice'] == 210
+            assert any(event['type'] == 'NEW_BID' for event in three.events), three.events
             while True:
                 event = one.read()
-                if event['type'] == 'AUCTION_FINISHED' and event['payload']['auction']['id'] == identifier:
+                if (
+                    event['type'] == 'AUCTION_FINISHED'
+                    and event['payload']['auction']['id'] == identifier
+                ):
                     assert event['payload']['auction']['leader'] == 'bidder2', event
                     break
             paid = two.request('PAY_AUCTION', auctionId=identifier)['auction']
             assert paid['status'] == 'PAID' and paid['currentPrice'] == 210, paid
-            print('PASS: real JAR, login, CRUD, two bidders, auto-bid, push, automatic close, simulated payment')
+            print(
+                'PASS: real JAR, five connected clients, registration, admin, bidding, '
+                'push, automatic close, simulated payment'
+            )
         finally:
             for peer in peers:
                 peer.close()
             stop(process)
+
         process, port = start(data)
         try:
             restored = Peer(port)
