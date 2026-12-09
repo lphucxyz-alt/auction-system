@@ -24,7 +24,6 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
@@ -56,7 +55,6 @@ public class SellerController {
   @FXML private TextField txtExtra2;
   @FXML private TextField txtDelay;
   @FXML private TextField txtDuration;
-  @FXML private CheckBox chkAntiSniping;
   @FXML private Button btnCreate;
   @FXML private Button btnUpdate;
   @FXML private Button btnClear;
@@ -209,7 +207,6 @@ public class SellerController {
     payload.addProperty("extra1", safeText(txtExtra1).trim());
     payload.addProperty("extra2", extra2Val);
     payload.addProperty("startingPrice", startingPrice);
-    payload.addProperty("antiSniping", chkAntiSniping != null && chkAntiSniping.isSelected());
 
     if (!forUpdate || originalDelay == null || delaySeconds != originalDelay) {
       payload.addProperty("startDelaySeconds", delaySeconds);
@@ -238,14 +235,6 @@ public class SellerController {
     txtExtra1.setText(readString(raw, "extra1"));
     String extra2Text = readString(raw, "extra2");
     txtExtra2.setText(extra2Text.isEmpty() ? "0" : extra2Text);
-    if (chkAntiSniping != null) {
-      boolean antiSniping =
-          raw != null
-              && raw.has("antiSniping")
-              && !raw.get("antiSniping").isJsonNull()
-              && raw.get("antiSniping").getAsBoolean();
-      chkAntiSniping.setSelected(antiSniping);
-    }
 
     originalDelay = null;
     originalDuration = null;
@@ -699,9 +688,6 @@ public class SellerController {
     txtStartingPrice.clear();
     txtExtra1.clear();
     cbItemType.setValue("ELECTRONICS");
-    if (chkAntiSniping != null) {
-      chkAntiSniping.setSelected(false);
-    }
     resetScheduleDefaults();
   }
 
