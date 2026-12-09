@@ -9,11 +9,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.PriorityQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -21,14 +17,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * Aggregate root managing auction lifecycle, thread-safe bidding, auto-bidding, anti-sniping, and
- * observer notifications under a per-auction {@link ReentrantLock}.
+ * Aggregate root managing auction lifecycle, thread-safe bidding, and observer notifications under
+ * a per-auction {@link ReentrantLock}.
  */
 public class Auction extends Entity implements Serializable {
   private static final long serialVersionUID = 1L;
   public static final long MAX_AMOUNT = 1_000_000_000_000_000L;
-  private static final long ANTI_SNIPING_WINDOW_SECONDS = 10L;
-  private static final long ANTI_SNIPING_EXTENSION_SECONDS = 30L;
 
   private static final ScheduledExecutorService autoCloseScheduler =
       Executors.newScheduledThreadPool(
@@ -43,7 +37,6 @@ public class Auction extends Entity implements Serializable {
   private final String sellerId;
   private Instant startTime;
   private Instant endTime;
-  private boolean antiSniping;
   private transient ReentrantLock lock = new ReentrantLock();
 
   private transient List<BidListener> listeners = new CopyOnWriteArrayList<>();
@@ -51,8 +44,6 @@ public class Auction extends Entity implements Serializable {
   private transient boolean serverManagedClock;
 
   private final List<BidTransaction> history = new ArrayList<>();
-  private final Map<String, AutoBid> autoBids = new HashMap<>();
-  private long registrationSequence;
   private long version;
   private long bidVersion;
   private AuctionStatus status = AuctionStatus.OPEN;
@@ -62,9 +53,6 @@ public class Auction extends Entity implements Serializable {
   private String winnerId;
   private Bidder winner;
 
-  private record AutoBid(String bidderId, long maxBid, long increment, long sequence)
-      implements Serializable {}
-
   /**
    * Creates an auction starting immediately and ending at {@code endTime}.
    *
@@ -73,11 +61,11 @@ public class Auction extends Entity implements Serializable {
    * @param endTime auction closing time
    */
   public Auction(Item item, String sellerId, Instant endTime) {
-    this(item, sellerId, Instant.now(), endTime, false);
+    this(item, sellerId, Instant.now(), endTime);
   }
 
   /**
-   * Creates an auction with explicit start and end times and anti-sniping disabled.
+   * Creates an auction with validated details and explicit start and end times.
    *
    * @param item item being auctioned
    * @param sellerId seller identifier
@@ -85,20 +73,6 @@ public class Auction extends Entity implements Serializable {
    * @param endTime scheduled closing time
    */
   public Auction(Item item, String sellerId, Instant startTime, Instant endTime) {
-    this(item, sellerId, startTime, endTime, false);
-  }
-
-  /**
-   * Creates an auction with validated details and scheduling options.
-   *
-   * @param item item being auctioned
-   * @param sellerId seller identifier
-   * @param startTime scheduled opening time
-   * @param endTime scheduled closing time
-   * @param antiSniping whether late bids extend the closing time
-   */
-  public Auction(
-      Item item, String sellerId, Instant startTime, Instant endTime, boolean antiSniping) {
     super();
     validateAuctionArgs(item, startTime, endTime);
     if (sellerId == null || sellerId.isBlank()) {
@@ -108,7 +82,6 @@ public class Auction extends Entity implements Serializable {
     this.sellerId = sellerId;
     this.startTime = startTime;
     this.endTime = endTime;
-    this.antiSniping = antiSniping;
     this.currentPrice = (long) item.getStartingPrice();
   }
 
@@ -124,8 +97,7 @@ public class Auction extends Entity implements Serializable {
         item,
         "seller-default",
         startTime != null ? startTime.atZone(ZoneId.systemDefault()).toInstant() : null,
-        endTime != null ? endTime.atZone(ZoneId.systemDefault()).toInstant() : null,
-        false);
+        endTime != null ? endTime.atZone(ZoneId.systemDefault()).toInstant() : null);
   }
 
   private static void validateAuctionArgs(Item item, Instant startTime, Instant endTime) {
@@ -390,7 +362,6 @@ public class Auction extends Entity implements Serializable {
 
       initialPreviousPrice = (double) currentPrice;
       acceptInternal(bidderObj, bidderId, amount, now, accepted);
-      resolveAutoBids(now, accepted);
       bidVer = ++this.bidVersion;
     } finally {
       lock.unlock();
@@ -398,84 +369,6 @@ public class Auction extends Entity implements Serializable {
 
     notifyAllObservers(accepted, initialPreviousPrice, bidVer);
     return accepted.getFirst();
-  }
-
-  /**
-   * Registers or updates an automatic proxy bid at the current time.
-   *
-   * @param bidderId bidder identifier
-   * @param maxBid maximum acceptable amount in VND
-   * @param increment step increment in VND
-   * @throws AuctionClosedException if the auction is not running or has expired
-   * @throws InvalidBidException if parameters violate bidding limits
-   */
-  public void registerAutoBid(String bidderId, long maxBid, long increment)
-      throws AuctionClosedException, InvalidBidException {
-    configureAutoBid(bidderId, maxBid, increment, Instant.now());
-  }
-
-  /**
-   * Registers or updates an automatic proxy bid at a given instant, preserving priority for
-   * existing auto-bidders.
-   *
-   * @param bidderId bidder identifier
-   * @param maxBid maximum acceptable amount in VND
-   * @param increment step increment in VND
-   * @param now evaluation timestamp
-   * @throws AuctionClosedException if the auction is not running or has expired
-   * @throws InvalidBidException if parameters violate bidding limits
-   */
-  public void configureAutoBid(String bidderId, long maxBid, long increment, Instant now)
-      throws AuctionClosedException, InvalidBidException {
-    if (now == null) {
-      throw new IllegalArgumentException("Thời điểm cấu hình auto-bid không được null");
-    }
-    List<BidTransaction> accepted = new ArrayList<>();
-    double initialPreviousPrice;
-    long bidVer = 0L;
-
-    lock.lock();
-    try {
-      validateBiddable(now);
-      validateBidderId(bidderId);
-      if (increment <= 0 || increment > MAX_AMOUNT) {
-        throw new InvalidBidException("Bước giá phải > 0 và ≤ " + MAX_AMOUNT);
-      }
-      if (maxBid <= currentPrice || maxBid > MAX_AMOUNT) {
-        throw new InvalidBidException(
-            "Giá tối đa phải lớn hơn giá hiện tại và ≤ " + MAX_AMOUNT);
-      }
-
-      initialPreviousPrice = (double) currentPrice;
-      AutoBid previous = autoBids.get(bidderId);
-      long sequence = previous == null ? registrationSequence++ : previous.sequence();
-      autoBids.put(bidderId, new AutoBid(bidderId, maxBid, increment, sequence));
-      version++;
-      resolveAutoBids(now, accepted);
-      if (!accepted.isEmpty()) {
-        bidVer = ++this.bidVersion;
-      }
-    } finally {
-      lock.unlock();
-    }
-
-    notifyAllObservers(accepted, initialPreviousPrice, bidVer);
-  }
-
-  /**
-   * Removes an auto-bid configuration for the given bidder.
-   *
-   * @param bidderId bidder identifier
-   */
-  public void removeAutoBid(String bidderId) {
-    lock.lock();
-    try {
-      if (bidderId != null && autoBids.remove(bidderId) != null) {
-        version++;
-      }
-    } finally {
-      lock.unlock();
-    }
   }
 
   private void validateBidderId(String bidderId) throws InvalidBidException {
@@ -499,42 +392,6 @@ public class Auction extends Entity implements Serializable {
     }
   }
 
-  private void resolveAutoBids(Instant now, List<BidTransaction> accepted) {
-    PriorityQueue<AutoBid> queue =
-        new PriorityQueue<>(
-            Comparator.comparingLong(AutoBid::maxBid)
-                .reversed()
-                .thenComparingLong(AutoBid::sequence));
-
-    for (AutoBid bid : autoBids.values()) {
-      if (bid.maxBid() >= currentPrice) {
-        queue.add(bid);
-      }
-    }
-    if (leaderId != null
-        && (!autoBids.containsKey(leaderId) || autoBids.get(leaderId).maxBid() < currentPrice)) {
-      queue.add(new AutoBid(leaderId, currentPrice, 1, Long.MIN_VALUE));
-    }
-
-    AutoBid winnerBid = queue.poll();
-    if (winnerBid == null) {
-      return;
-    }
-
-    AutoBid runnerBid = queue.poll();
-    // Caps and increments are <= MAX_AMOUNT (10^15), so sums safely fit in signed 64-bit long.
-    long price = currentPrice;
-    if (runnerBid != null) {
-      price = Math.min(winnerBid.maxBid(), runnerBid.maxBid() + winnerBid.increment());
-    }
-    if (!winnerBid.bidderId().equals(leaderId)) {
-      price = Math.max(price, Math.min(winnerBid.maxBid(), currentPrice + winnerBid.increment()));
-    }
-    if (price > currentPrice && price <= winnerBid.maxBid()) {
-      acceptInternal(null, winnerBid.bidderId(), price, now, accepted);
-    }
-  }
-
   private void acceptInternal(
       Bidder bidderObj,
       String bidderId,
@@ -553,13 +410,6 @@ public class Auction extends Entity implements Serializable {
 
     history.add(bid);
     accepted.add(bid);
-
-    if (antiSniping
-        && Duration.between(now, endTime)
-                .compareTo(Duration.ofSeconds(ANTI_SNIPING_WINDOW_SECONDS))
-            <= 0) {
-      endTime = now.plusSeconds(ANTI_SNIPING_EXTENSION_SECONDS);
-    }
     version++;
   }
 
@@ -585,7 +435,7 @@ public class Auction extends Entity implements Serializable {
       if (!now.isBefore(this.endTime)) {
         finishInternal();
       } else {
-        // Re-schedule when anti-sniping or draft restart extended endTime past the previous task.
+        // Re-schedule if a draft restart shifted endTime past the previous task.
         scheduleAutoCloseLocked();
       }
     } finally {
@@ -750,16 +600,6 @@ public class Auction extends Entity implements Serializable {
     }
   }
 
-  /** Returns whether anti-sniping deadline extensions are enabled. */
-  public boolean isAntiSniping() {
-    lock.lock();
-    try {
-      return antiSniping;
-    } finally {
-      lock.unlock();
-    }
-  }
-
   /** Returns the item being auctioned. */
   public Item getItem() {
     lock.lock();
@@ -775,8 +615,7 @@ public class Auction extends Entity implements Serializable {
   }
 
   /**
-   * Updates draft auction metadata while the auction is still {@code OPEN}, keeping existing
-   * anti-sniping setting.
+   * Updates draft auction metadata while the auction is still {@code OPEN}.
    *
    * @param item replacement item
    * @param newStart new start time
@@ -785,31 +624,13 @@ public class Auction extends Entity implements Serializable {
   public void update(Item item, Instant newStart, Instant newEnd) {
     lock.lock();
     try {
-      updateInternal(item, newStart, newEnd, this.antiSniping);
+      updateInternal(item, newStart, newEnd);
     } finally {
       lock.unlock();
     }
   }
 
-  /**
-   * Updates draft auction metadata while the auction is still {@code OPEN}.
-   *
-   * @param item replacement item
-   * @param newStart new start time
-   * @param newEnd new end time
-   * @param antiSniping updated anti-sniping setting
-   */
-  public void update(Item item, Instant newStart, Instant newEnd, boolean antiSniping) {
-    lock.lock();
-    try {
-      updateInternal(item, newStart, newEnd, antiSniping);
-    } finally {
-      lock.unlock();
-    }
-  }
-
-  private void updateInternal(
-      Item replacement, Instant newStart, Instant newEnd, boolean antiSniping) {
+  private void updateInternal(Item replacement, Instant newStart, Instant newEnd) {
     if (status != AuctionStatus.OPEN) {
       throw new AuctionException("Chỉ cập nhật được khi OPEN");
     }
@@ -817,7 +638,6 @@ public class Auction extends Entity implements Serializable {
     this.item = replacement;
     this.startTime = newStart;
     this.endTime = newEnd;
-    this.antiSniping = antiSniping;
     this.currentPrice = (long) replacement.getStartingPrice();
     this.version++;
   }

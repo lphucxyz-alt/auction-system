@@ -193,7 +193,7 @@ public final class AuctionApplication {
 
     for (Item item : List.of(electronics, art, vehicle)) {
       Auction auction =
-          new Auction(item, seller.getId(), now.plusSeconds(300), now.plusSeconds(900), true);
+          new Auction(item, seller.getId(), now.plusSeconds(300), now.plusSeconds(900));
       registerManagedAuction(auction);
     }
     persist();
@@ -238,8 +238,7 @@ public final class AuctionApplication {
           Instant.now().plusSeconds(number(params, "startDelaySeconds", 0L, MAX_SCHEDULE_SECONDS));
       Instant end =
           start.plusSeconds(number(params, "durationSeconds", 1L, MAX_SCHEDULE_SECONDS));
-      Auction created =
-          new Auction(buildItem(params), user.getId(), start, end, bool(params, "antiSniping"));
+      Auction created = new Auction(buildItem(params), user.getId(), start, end);
       registerManagedAuction(created);
       changed("AUCTION_UPDATED", created);
       return envelope(created);
@@ -271,13 +270,9 @@ public final class AuctionApplication {
             params.has("durationSeconds") && !params.get("durationSeconds").isJsonNull()
                 ? number(params, "durationSeconds", 1L, MAX_SCHEDULE_SECONDS)
                 : Math.max(1L, currentDuration.getSeconds());
-        boolean antiSniping =
-            params.has("antiSniping") && !params.get("antiSniping").isJsonNull()
-                ? bool(params, "antiSniping")
-                : auction.isAntiSniping();
         try {
           Item replacement = buildItem(params);
-          auction.update(replacement, newStart, newStart.plusSeconds(durationSeconds), antiSniping);
+          auction.update(replacement, newStart, newStart.plusSeconds(durationSeconds));
           itemDao.save(replacement);
         } catch (AuctionException e) {
           throw new ApiException("CONFLICT", e.getMessage());
@@ -336,24 +331,6 @@ public final class AuctionApplication {
         }
         changed("NEW_BID", auction);
         return envelope(auction);
-      }
-      case "AUTO_BID" -> {
-        requireRole(user, Role.BIDDER);
-        long maxBid = number(params, "maxBid", 1L, Auction.MAX_AMOUNT);
-        long increment = number(params, "increment", 1L, Auction.MAX_AMOUNT);
-        try {
-          auction.configureAutoBid(user.getId(), maxBid, increment, Instant.now());
-        } catch (InvalidBidException e) {
-          throw new ApiException(ErrorCode.INVALID_BID, e.getMessage());
-        } catch (AuctionClosedException e) {
-          throw new ApiException(ErrorCode.AUCTION_CLOSED, e.getMessage());
-        }
-        changed("NEW_BID", auction);
-        return envelope(auction);
-      }
-      case "REMOVE_AUTO_BID" -> {
-        requireRole(user, Role.BIDDER);
-        auction.removeAutoBid(user.getId());
       }
       default -> fail(ErrorCode.BAD_REQUEST, "Loại yêu cầu không được hỗ trợ: " + type);
     }
@@ -530,7 +507,7 @@ public final class AuctionApplication {
     return out;
   }
 
-  /** Builds a public, versioned JSON snapshot of an auction without private auto-bid caps. */
+  /** Builds a public, versioned JSON snapshot of an auction. */
   public synchronized JsonObject view(Auction auction) {
     Item item = auction.getItem();
     ItemView itemView = ItemView.from(item);
@@ -576,7 +553,6 @@ public final class AuctionApplication {
     }
     out.addProperty("startTime", auction.getStartTime().toString());
     out.addProperty("endTime", auction.getEndTime().toString());
-    out.addProperty("antiSniping", auction.isAntiSniping());
 
     List<BidTransaction> allBids = auction.getHistory();
     out.addProperty("historyCount", allBids.size());
@@ -653,17 +629,6 @@ public final class AuctionApplication {
     } catch (ArithmeticException | NumberFormatException ex) {
       throw new ApiException(ErrorCode.BAD_REQUEST, "Số ngoài phạm vi: " + key);
     }
-  }
-
-  private static boolean bool(JsonObject payload, String key) {
-    JsonElement element = payload == null ? null : payload.get(key);
-    if (element == null || element.isJsonNull()) {
-      return false;
-    }
-    if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isBoolean()) {
-      throw new ApiException(ErrorCode.BAD_REQUEST, "Cần giá trị boolean: " + key);
-    }
-    return element.getAsBoolean();
   }
 
   private static void fail(String code, String message) {
