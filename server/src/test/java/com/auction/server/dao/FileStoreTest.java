@@ -36,10 +36,18 @@ class FileStoreTest {
   @Test
   void oversizedArrayIsRejectedByFilterBeforeLoadingTheObject() throws Exception {
     try (FileStore store = new FileStore(directory)) {
-      try (var output = new ObjectOutputStream(Files.newOutputStream(directory.resolve("auction-state.bin")))) {
+      try (var output =
+          new ObjectOutputStream(Files.newOutputStream(directory.resolve("auction-state.bin")))) {
         output.writeObject(new byte[1_000_001]);
       }
       assertThrows(InvalidClassException.class, store::load);
+    }
+  }
+
+  @Test
+  void storeLocksAndPreventsMultipleProcesses() throws Exception {
+    try (FileStore store1 = new FileStore(directory)) {
+      assertThrows(IOException.class, () -> new FileStore(directory));
     }
   }
 }
