@@ -205,4 +205,40 @@ class AuctionRulesTest {
       }
     }
   }
+
+  @Test
+  void rejectsNullArgumentsAndPreStartBids() {
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> new Auction(new Art("Lot", "Desc", 100L, "Artist"), "   ", now, now.plusSeconds(10)));
+
+    Auction a = auction();
+    assertThrows(IllegalArgumentException.class, () -> a.closeIfExpired(null));
+    assertThrows(IllegalArgumentException.class, () -> a.placeBid((Bidder) null, 200.0));
+    assertThrows(IllegalArgumentException.class, () -> a.placeBid("buyer", 200L, null));
+    assertThrows(
+        AuctionClosedException.class, () -> a.placeBid("buyer", 200L, now.minusSeconds(5)));
+
+    Auction draft =
+        new Auction(new Art("Lot", "Desc", 100L, "Artist"), "seller", now, now.plusSeconds(10));
+    assertThrows(IllegalArgumentException.class, () -> draft.startNow(null));
+  }
+
+  @Test
+  void twoArgPlaceBidAndLegacyPriceGettersWork() throws Exception {
+    Auction live =
+        new Auction(
+            new Art("Lot", "Desc", 100L, "Artist"),
+            "seller",
+            Instant.now().minusSeconds(1),
+            Instant.now().plusSeconds(60));
+    live.changeStatus(AuctionStatus.RUNNING);
+
+    BidTransaction tx = live.placeBid("buyer1", 250L);
+
+    assertEquals(100.0, live.getStartingPrice());
+    assertEquals(250L, live.getCurrentPrice());
+    assertEquals(250.0, tx.getPrice());
+  }
 }
+

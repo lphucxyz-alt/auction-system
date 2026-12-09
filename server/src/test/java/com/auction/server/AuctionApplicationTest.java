@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.auction.common.model.Auction;
 import com.auction.common.model.AuctionStatus;
 import com.auction.common.model.Role;
 import com.auction.common.model.User;
@@ -264,4 +263,191 @@ class AuctionApplicationTest {
     assertEquals(ErrorCode.NOT_LOGGED_IN, unauth.getCode());
     assertEquals(AuctionStatus.OPEN, AuctionStatus.valueOf("OPEN"));
   }
+
+  @Test
+  void validatesRegistrationConflictsPermissionsAndInvalidCommands() {
+    AuctionApplication app = new AuctionApplication();
+    app.seedDemo();
+
+    ApiException shortUser =
+        assertThrows(
+            ApiException.class, () -> app.register(registerPayload("a", "Secret123!", "BIDDER")));
+    assertEquals(ErrorCode.BAD_REQUEST, shortUser.getCode());
+
+    ApiException shortPass =
+        assertThrows(
+            ApiException.class,
+            () -> app.register(registerPayload("valid_user", "123", "BIDDER")));
+    assertEquals(ErrorCode.BAD_REQUEST, shortPass.getCode());
+
+    ApiException duplicateUser =
+        assertThrows(
+            ApiException.class,
+            () -> app.register(registerPayload("bidder1", "Secret123!", "BIDDER")));
+    assertEquals(ErrorCode.CONFLICT, duplicateUser.getCode());
+
+    app.register(registerPayload("seller2", "Secret123!", "SELLER"));
+    User seller = app.login("seller", "DemoSeller123!");
+    final User seller2 = app.login("seller2", "Secret123!");
+    final User bidder1 = app.login("bidder1", "DemoBidder123!");
+
+    JsonObject draft =
+        app.execute(
+                seller,
+                "CREATE_AUCTION",
+                auctionPayload("Draft Item", "ELECTRONICS", 500_000L, 300L, 60L))
+            .getAsJsonObject("auction");
+    String auctionId = draft.get("id").getAsString();
+    long version = draft.get("version").getAsLong();
+
+    JsonObject staleUpdate = auctionPayload("Draft Item", "ELECTRONICS", 600_000L, 300L, 60L);
+    staleUpdate.addProperty("auctionId", auctionId);
+    staleUpdate.addProperty("version", version + 99L);
+    ApiException staleConflict =
+        assertThrows(
+            ApiException.class, () -> app.execute(seller, "UPDATE_AUCTION", staleUpdate));
+    assertEquals(ErrorCode.CONFLICT, staleConflict.getCode());
+
+    JsonObject idPayload = idPayload(auctionId);
+    ApiException cancelForbidden =
+        assertThrows(
+            ApiException.class, () -> app.execute(seller2, "CANCEL_AUCTION", idPayload));
+    assertEquals(ErrorCode.FORBIDDEN, cancelForbidden.getCode());
+
+    ApiException deleteForbidden =
+        assertThrows(
+            ApiException.class, () -> app.execute(seller2, "DELETE_AUCTION", idPayload));
+    assertEquals(ErrorCode.FORBIDDEN, deleteForbidden.getCode());
+
+    ApiException bidderCreate =
+        assertThrows(
+            ApiException.class,
+            () ->
+                app.execute(
+                    bidder1,
+                    "CREATE_AUCTION",
+                    auctionPayload("Forbidden", "ART", 500_000L, 300L, 60L)));
+    assertEquals(ErrorCode.FORBIDDEN, bidderCreate.getCode());
+
+    ApiException badCategory =
+        assertThrows(
+            ApiException.class,
+            () ->
+                app.execute(
+                    seller,
+                    "CREATE_AUCTION",
+                    auctionPayload("Unknown Cat", "UNKNOWN", 500_000L, 300L, 60L)));
+    assertEquals(ErrorCode.BAD_REQUEST, badCategory.getCode());
+
+    ApiException unknownCommand =
+        assertThrows(
+            ApiException.class, () -> app.execute(seller, "UNKNOWN_COMMAND", idPayload));
+    assertEquals(ErrorCode.BAD_REQUEST, unknownCommand.getCode());
+
+    app.execute(seller, "START_AUCTION", idPayload);
+
+    ApiException deleteRunning =
+        assertThrows(
+            ApiException.class, () -> app.execute(seller, "DELETE_AUCTION", idPayload));
+    assertEquals(ErrorCode.CONFLICT, deleteRunning.getCode());
+
+    ApiException restartRunning =
+        assertThrows(
+            ApiException.class, () -> app.execute(seller, "START_AUCTION", idPayload));
+    assertEquals(ErrorCode.CONFLICT, restartRunning.getCode());
+
+    JsonObject bidPayload = idPayload(auctionId);
+    bidPayload.addProperty("amount", 600_000L);
+    app.execute(bidder1, "PLACE_BID", bidPayload);
+
+    ApiException payRunning =
+        assertThrows(
+            ApiException.class, () -> app.execute(bidder1, "PAY_AUCTION", idPayload));
+    assertEquals(ErrorCode.CONFLICT, payRunning.getCode());
+  }
+
+  @Test
+  void getHistoryPreservesStrictlyIncreasingAmountsAndPagination() {
+    AuctionApplication app = new AuctionApplication();
+    app.seedDemo();
+    User seller = app.login("seller", "DemoSeller123!");
+    User bidder1 = app.login("bidder1", "DemoBidder123!");
+    User bidder2 = app.login("bidder2", "DemoBidder123!");
+
+    String auctionId =
+        app.execute(
+                seller,
+                "CREATE_AUCTION",
+                auctionPayload("Chart Lot", "ART", 1_000_000L, 300L, 60L))
+            .getAsJsonObject("auction")
+            .get("id")
+            .getAsString();
+    app.execute(seller, "START_AUCTION", idPayload(auctionId));
+
+    long[] amounts = {1_100_000L, 1_200_000L, 1_300_000L, 1_400_000L};
+    User[] actors = {bidder1, bidder2, bidder1, bidder2};
+    for (int i = 0; i < amounts.length; i++) {
+      JsonObject bid = idPayload(auctionId);
+      bid.addProperty("amount", amounts[i]);
+      app.execute(actors[i], "PLACE_BID", bid);
+    }
+
+    JsonObject page1Req = idPayload(auctionId);
+    page1Req.addProperty("offset", 0);
+    JsonObject page1 = app.execute(bidder1, "GET_HISTORY", page1Req);
+    assertEquals(4, page1.get("total").getAsInt());
+    assertEquals(-1, page1.get("nextOffset").getAsInt());
+
+    JsonArray history = page1.getAsJsonArray("history");
+    assertEquals(4, history.size());
+    long previous = 0L;
+    for (int i = 0; i < history.size(); i++) {
+      JsonObject item = history.get(i).getAsJsonObject();
+      long amount = item.get("amount").getAsLong();
+      assertEquals(amounts[i], amount);
+      assertTrue(amount > previous);
+      assertFalse(item.get("time").getAsString().isBlank());
+      assertFalse(item.get("bidder").getAsString().isBlank());
+      previous = amount;
+    }
+
+    JsonObject page2Req = idPayload(auctionId);
+    page2Req.addProperty("offset", 2);
+    JsonObject page2 = app.execute(bidder1, "GET_HISTORY", page2Req);
+    assertEquals(4, page2.get("total").getAsInt());
+    assertEquals(-1, page2.get("nextOffset").getAsInt());
+    JsonArray slice = page2.getAsJsonArray("history");
+    assertEquals(2, slice.size());
+    assertEquals(1_300_000L, slice.get(0).getAsJsonObject().get("amount").getAsLong());
+    assertEquals(1_400_000L, slice.get(1).getAsJsonObject().get("amount").getAsLong());
+  }
+
+  private static JsonObject registerPayload(String username, String password, String role) {
+    JsonObject payload = new JsonObject();
+    payload.addProperty("username", username);
+    payload.addProperty("password", password);
+    payload.addProperty("role", role);
+    return payload;
+  }
+
+  private static JsonObject auctionPayload(
+      String name, String category, long startingPrice, long delaySeconds, long durationSeconds) {
+    JsonObject payload = new JsonObject();
+    payload.addProperty("name", name);
+    payload.addProperty("description", "Mô tả " + name);
+    payload.addProperty("category", category);
+    payload.addProperty("extra1", "Demo");
+    payload.addProperty("extra2", 12);
+    payload.addProperty("startingPrice", startingPrice);
+    payload.addProperty("startDelaySeconds", delaySeconds);
+    payload.addProperty("durationSeconds", durationSeconds);
+    return payload;
+  }
+
+  private static JsonObject idPayload(String auctionId) {
+    JsonObject payload = new JsonObject();
+    payload.addProperty("auctionId", auctionId);
+    return payload;
+  }
 }
+
