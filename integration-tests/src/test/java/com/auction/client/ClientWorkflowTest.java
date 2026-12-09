@@ -66,6 +66,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.image.WritableImage;
 import javafx.stage.Stage;
@@ -100,6 +101,8 @@ class ClientWorkflowTest {
   @AfterEach
   void cleanupSession() {
     ClientSession.close();
+    SellerController.setConfirmer(null);
+    AdminController.setConfirmer(null);
     System.clearProperty("auction.port");
   }
 
@@ -286,7 +289,202 @@ class ClientWorkflowTest {
   }
 
   @Test
-  void domainLifecycleAutoBidSerializationAndPersistenceWorkEndToEnd() throws Exception {
+  void realServerEndToEndSellerBidderAdminAndRestartPersistence() throws Exception {
+    SellerController.setConfirmer((owner, msg) -> true);
+    AdminController.setConfirmer((owner, msg) -> true);
+    Path serverDir = tempDir.resolve("real-e2e");
+    String createdAuctionId;
+
+    try (FileStore store = new FileStore(serverDir)) {
+      AuctionApplication app = new AuctionApplication(store);
+      app.seedDemo();
+      try (AuctionServer server = new AuctionServer(app, "127.0.0.1", 0)) {
+        server.start();
+        int port = server.getPort();
+        System.setProperty("auction.port", Integer.toString(port));
+
+        // 1. Real Seller GUI creates, updates, and starts a real lot.
+        AuctionConnection sellerConn = new AuctionConnection("127.0.0.1", port);
+        JsonObject sellerLogin = new JsonObject();
+        sellerLogin.addProperty("username", "seller");
+        sellerLogin.addProperty("password", "DemoSeller123!");
+        JsonObject sellerUser =
+            sellerConn
+                .request(MessageType.LOGIN, sellerLogin)
+                .get(WAIT_SECONDS, TimeUnit.SECONDS)
+                .getAsJsonObject("user");
+        ClientSession.open(sellerConn, sellerUser);
+
+        Stage stage =
+            fx(
+                () -> {
+                  FXMLLoader loader = new FXMLLoader(App.class.getResource("seller.fxml"));
+                  Parent root = loader.load();
+                  Stage window = new Stage();
+                  window.setScene(new Scene(root, 960, 620));
+                  window.show();
+                  return window;
+                });
+        try {
+          awaitFx(
+              () ->
+                  stage.getScene().lookup("#sellerTable") instanceof TableView<?> tbl
+                      && tbl.getItems().size() == 3);
+          fx(
+              () -> {
+                ((TextField) stage.getScene().lookup("#txtItemName")).setText("iPad Pro M4 E2E");
+                ((TextArea) stage.getScene().lookup("#txtDescription"))
+                    .setText("Kiểm thử tích hợp thật tuần 12");
+                ((TextField) stage.getScene().lookup("#txtStartingPrice")).setText("25000000");
+                ((TextField) stage.getScene().lookup("#txtExtra2")).setText("12");
+                ((TextField) stage.getScene().lookup("#txtDelay")).setText("300");
+                ((TextField) stage.getScene().lookup("#txtDuration")).setText("180");
+                ((Button) stage.getScene().lookup("#btnCreate")).fire();
+                return null;
+              });
+          awaitFx(
+              () ->
+                  stage.getScene().lookup("#sellerTable") instanceof TableView<?> tbl
+                      && tbl.getItems().size() == 4);
+
+          createdAuctionId =
+              fx(
+                  () -> {
+                    @SuppressWarnings("unchecked")
+                    TableView<AuctionViewModel> tbl =
+                        (TableView<AuctionViewModel>) stage.getScene().lookup("#sellerTable");
+                    AuctionViewModel created =
+                        tbl.getItems().stream()
+                            .filter(a -> "iPad Pro M4 E2E".equals(a.getItemName()))
+                            .findFirst()
+                            .orElseThrow();
+                    tbl.getSelectionModel().select(created);
+                    ((Button) stage.getScene().lookup("#btnStart")).fire();
+                    return created.getId();
+                  });
+          awaitFx(
+              () -> {
+                @SuppressWarnings("unchecked")
+                TableView<AuctionViewModel> tbl =
+                    (TableView<AuctionViewModel>) stage.getScene().lookup("#sellerTable");
+                return tbl.getItems().stream()
+                    .anyMatch(
+                        a ->
+                            createdAuctionId.equals(a.getId())
+                                && a.getStatus() == AuctionStatus.RUNNING);
+              });
+
+          // 2. Real Bidder 1 GUI places a bid and receives realtime NEW_BID from Bidder 2 socket.
+          ClientSession.close();
+          AuctionConnection bidder1Conn = new AuctionConnection("127.0.0.1", port);
+          JsonObject b1Login = new JsonObject();
+          b1Login.addProperty("username", "bidder1");
+          b1Login.addProperty("password", "DemoBidder123!");
+          JsonObject b1User =
+              bidder1Conn
+                  .request(MessageType.LOGIN, b1Login)
+                  .get(WAIT_SECONDS, TimeUnit.SECONDS)
+                  .getAsJsonObject("user");
+          ClientSession.open(bidder1Conn, b1User);
+
+          fx(
+              () -> {
+                Parent mainRoot = FXMLLoader.load(App.class.getResource("main.fxml"));
+                stage.setScene(new Scene(mainRoot, 1020, 640));
+                return null;
+              });
+          awaitFx(
+              () ->
+                  stage.getScene().lookup("#table") instanceof TableView<?> tbl
+                      && tbl.getItems().size() == 4);
+
+          fx(
+              () -> {
+                @SuppressWarnings("unchecked")
+                TableView<AuctionViewModel> tbl =
+                    (TableView<AuctionViewModel>) stage.getScene().lookup("#table");
+                AuctionViewModel target =
+                    tbl.getItems().stream()
+                        .filter(a -> createdAuctionId.equals(a.getId()))
+                        .findFirst()
+                        .orElseThrow();
+                tbl.getSelectionModel().select(target);
+                ((TextField) stage.getScene().lookup("#txtBidAmount")).setText("26000000");
+                ((Button) stage.getScene().lookup("#btnPlaceBid")).fire();
+                return null;
+              });
+          awaitFx(
+              () ->
+                  stage.getScene().lookup("#historyTable") instanceof TableView<?> hist
+                      && hist.getItems().size() == 1);
+
+          try (AuctionConnection bidder2Conn = new AuctionConnection("127.0.0.1", port)) {
+            JsonObject b2Login = new JsonObject();
+            b2Login.addProperty("username", "bidder2");
+            b2Login.addProperty("password", "DemoBidder123!");
+            bidder2Conn.request(MessageType.LOGIN, b2Login).get(WAIT_SECONDS, TimeUnit.SECONDS);
+            JsonObject bid2 = new JsonObject();
+            bid2.addProperty("auctionId", createdAuctionId);
+            bid2.addProperty("amount", 27_000_000L);
+            bidder2Conn.request(MessageType.PLACE_BID, bid2).get(WAIT_SECONDS, TimeUnit.SECONDS);
+            awaitFx(
+                () ->
+                    stage.getScene().lookup("#historyTable") instanceof TableView<?> hist
+                        && hist.getItems().size() == 2);
+          }
+
+          // 3. Real Admin GUI loads all 4 auctions and all 4 public accounts from real server.
+          ClientSession.close();
+          AuctionConnection adminConn = new AuctionConnection("127.0.0.1", port);
+          JsonObject adminLogin = new JsonObject();
+          adminLogin.addProperty("username", "admin");
+          adminLogin.addProperty("password", "DemoAdmin123!");
+          JsonObject adminUser =
+              adminConn
+                  .request(MessageType.LOGIN, adminLogin)
+                  .get(WAIT_SECONDS, TimeUnit.SECONDS)
+                  .getAsJsonObject("user");
+          ClientSession.open(adminConn, adminUser);
+
+          AdminController[] adminRef = new AdminController[1];
+          fx(
+              () -> {
+                FXMLLoader loader = new FXMLLoader(App.class.getResource("admin.fxml"));
+                Parent adminRoot = loader.load();
+                adminRef[0] = loader.getController();
+                stage.setScene(new Scene(adminRoot, 960, 620));
+                return null;
+              });
+          awaitFx(
+              () ->
+                  adminRef[0].getAllAuctions().size() == 4
+                      && adminRef[0].getUsers().size() == 4);
+        } finally {
+          fx(
+              () -> {
+                stage.close();
+                return null;
+              });
+          ClientSession.close();
+        }
+      }
+    }
+
+    // 4. Restarting FileStore + AuctionApplication preserves price, leader, and history.
+    try (FileStore reopened = new FileStore(serverDir)) {
+      AuctionApplication restored = new AuctionApplication(reopened);
+      User bidder2 = restored.login("bidder2", "DemoBidder123!");
+      JsonObject req = new JsonObject();
+      req.addProperty("auctionId", createdAuctionId);
+      JsonObject saved = restored.execute(bidder2, "GET_AUCTION", req).getAsJsonObject("auction");
+      assertEquals(27_000_000L, saved.get("currentPrice").getAsLong());
+      assertEquals("bidder2", saved.get("leader").getAsString());
+      assertEquals(2, saved.get("historyCount").getAsInt());
+    }
+  }
+
+  @Test
+  void domainLifecycleSerializationAndPersistenceWorkEndToEnd() throws Exception {
     Item electronics = new Electronics("Sony Alpha A7", "Mirrorless", 15_000_000L, 24);
     Item art = new Art("Tranh Lua", "Tac pham nghe thuat", 3_000_000L, "Hoa si Viet");
     Item vehicle = new Vehicle("VinFast Evo", "Xe may dien", 18_000_000L, 1200);
@@ -296,13 +494,11 @@ class ClientWorkflowTest {
 
     Instant now = Instant.now();
     Auction auction =
-        new Auction(electronics, "seller-1", now.plusSeconds(10), now.plusSeconds(300), true);
+        new Auction(electronics, "seller-1", now.plusSeconds(10), now.plusSeconds(300));
     assertEquals(AuctionStatus.OPEN, auction.getStatus());
-    assertTrue(auction.isAntiSniping());
     assertEquals("seller-1", auction.getSellerId());
 
-    auction.update(art, now.minusSeconds(5), now.plusSeconds(5), false);
-    assertFalse(auction.isAntiSniping());
+    auction.update(art, now.minusSeconds(5), now.plusSeconds(5));
     auction.startNow(now);
     assertEquals(AuctionStatus.RUNNING, auction.getStatus());
 
@@ -314,13 +510,12 @@ class ClientWorkflowTest {
     auction.addObserver(observer);
 
     auction.placeBid("bidder-a", 3_500_000L, now.plusSeconds(1));
-    auction.registerAutoBid("bidder-b", 4_200_000L, 200_000L);
+    auction.placeBid("bidder-b", 3_700_000L, now.plusSeconds(2));
     assertEquals("bidder-b", auction.getLeaderId());
-    assertTrue(auction.getCurrentPrice() >= 3_700_000L);
-    assertTrue(listenerCount.get() >= 2);
-    assertTrue(observerCount.get() >= 2);
+    assertEquals(3_700_000L, auction.getCurrentPrice());
+    assertEquals(2, listenerCount.get());
+    assertEquals(2, observerCount.get());
 
-    auction.removeAutoBid("bidder-b");
     auction.removeListener(listener);
     auction.removeObserver(observer);
 

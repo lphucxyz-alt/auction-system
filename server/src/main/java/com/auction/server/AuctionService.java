@@ -33,7 +33,7 @@ public class AuctionService {
       throw new IllegalArgumentException("Thời lượng phiên phải lớn hơn 0");
     }
     Instant now = Instant.now();
-    Auction auction = new Auction(item, sellerId, now, now.plus(length), false);
+    Auction auction = new Auction(item, sellerId, now, now.plus(length));
     auction.setServerManagedClock(true);
     auctions.put(auction.getId(), auction);
     return auction;
