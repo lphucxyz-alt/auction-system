@@ -1,24 +1,53 @@
 package com.auction.server;
 
+import com.auction.server.dao.FileStore;
 import com.auction.server.network.AuctionServer;
-import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.concurrent.CountDownLatch;
 
-public class ServerMain {
-    public static void main(String[] args) throws Exception {
-        // Khởi tạo kho dữ liệu (từ Tuần 9)
-        com.auction.server.dao.FileStore store = new com.auction.server.dao.FileStore(Path.of("data"));
-        
-        // Khởi tạo Application (Mock)
-        AuctionApplication app = new AuctionApplication();
-        
-        // Khởi động Server (từ Tuần 10)
-        AuctionServer server = new AuctionServer(app, "127.0.0.1", 5000);
-        server.start();
-        
-        System.out.println("Auction Server đang chạy tại cổng " + server.getPort());
-        
-        // Giữ cho luồng chính chạy mãi mãi
-        Thread.currentThread().join();
+/** Command-line entry point for the durable multi-client socket server. */
+public final class ServerMain {
+  private ServerMain() {}
+
+  /** Starts the socket server using {@code auction.host}, {@code auction.port}, and data path. */
+  public static void main(String[] args) throws Exception {
+    String host = System.getProperty("auction.host", "127.0.0.1");
+    int port = Integer.parseInt(System.getProperty("auction.port", "5000"));
+    FileStore store = new FileStore(Path.of(System.getProperty("auction.data", "data")));
+    try {
+      AuctionApplication app = new AuctionApplication(store);
+      if (Arrays.asList(args).contains("--demo")) {
+        app.seedDemo();
+      }
+      String adminName = System.getenv("AUCTION_ADMIN_USER");
+      String adminPassword = System.getenv("AUCTION_ADMIN_PASSWORD");
+      if (adminName != null && adminPassword != null) {
+        app.bootstrap(adminName, adminPassword);
+      }
+      AuctionServer server = new AuctionServer(app, host, port);
+      Runtime.getRuntime()
+          .addShutdownHook(
+              new Thread(
+                  () -> {
+                    try {
+                      server.close();
+                    } catch (Exception e) {
+                      System.err.println(e.getMessage());
+                    } finally {
+                      try {
+                        store.close();
+                      } catch (Exception e) {
+                        System.err.println(e.getMessage());
+                      }
+                    }
+                  }));
+      server.start();
+      System.out.println("Auction server ready on " + host + ":" + server.getPort());
+      new CountDownLatch(1).await();
+    } catch (Exception e) {
+      store.close();
+      throw e;
     }
+  }
 }

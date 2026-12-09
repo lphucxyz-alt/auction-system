@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify module dependency boundaries for the 4-module com.auction architecture."""
+"""Verify module dependency boundaries and packaged JAR hygiene for com.auction."""
 from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
@@ -23,7 +23,11 @@ def module_dependencies(module_name: str):
 
 def check_imports(source_dir: Path, forbidden_prefixes: tuple[str, ...]):
     for java_file in source_dir.rglob('*.java'):
-        imports = re.findall(r'^import\s+(?:static\s+)?([\w.]+)', java_file.read_text(encoding='utf-8'), re.M)
+        imports = re.findall(
+            r'^import\s+(?:static\s+)?([\w.]+)',
+            java_file.read_text(encoding='utf-8'),
+            re.M,
+        )
         for imp in imports:
             if any(imp.startswith(prefix) for prefix in forbidden_prefixes):
                 raise AssertionError(f'{java_file}: forbidden import {imp}')
@@ -60,3 +64,14 @@ with zipfile.ZipFile(server_jar) as archive:
         'client or JavaFX classes leaked into server fat JAR'
     )
 print('PASS: server fat JAR contains ServerMain/common/gson and no client/JavaFX classes')
+
+# 5. packaged client JAR must exist and exclude all server classes
+client_jar = ROOT / 'client/target/client-1.0-SNAPSHOT.jar'
+assert client_jar.is_file(), f'Missing packaged client JAR: {client_jar}'
+with zipfile.ZipFile(client_jar) as archive:
+    names = archive.namelist()
+    assert 'com/auction/client/App.class' in names, 'App.class missing from client JAR'
+    assert not any(n.startswith('com/auction/server/') for n in names), (
+        'server classes leaked into client JAR'
+    )
+print('PASS: client JAR contains App.class and no server classes')
