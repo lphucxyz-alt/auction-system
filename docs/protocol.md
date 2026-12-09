@@ -11,7 +11,7 @@
   - Thành công: `{"type":"RESULT","requestId":"req-001","payload":{...}}`
   - Thất bại: `{"type":"ERROR","requestId":"req-001","payload":{"code":"BAD_REQUEST","message":"..."}}`
   - Sự kiện đẩy Realtime (`requestId: null`): `AUCTION_UPDATED`, `AUCTION_DELETED` cho danh sách đang đăng nhập; `NEW_BID`, `AUCTION_FINISHED` cho các phiên đã `SUBSCRIBE`; `KICKED_OUT` khi tài khoản đăng nhập từ phiên khác.
-- **Nguyên tắc danh tính & ẩn dữ liệu nhạy cảm:** Mọi yêu cầu sau `LOGIN` sử dụng danh tính gắn trên `Session` phía server (không tin `userId`/`role` do client gửi). Không bao giờ trả `passwordHash`, cấu hình `maxBid` auto-bid của người khác hoặc Java serialized object qua mạng.
+- **Nguyên tắc danh tính & ẩn dữ liệu nhạy cảm:** Mọi yêu cầu sau `LOGIN` sử dụng danh tính gắn trên `Session` phía server (không tin `userId`/`role` do client gửi). Không bao giờ trả `passwordHash` hoặc Java serialized object qua mạng.
 - **Thời gian:** Chuẩn ISO-8601 UTC do server quyết định; client hiển thị theo múi giờ cục bộ.
 - **Phạm vi bảo mật:** Socket demo chạy không mã hóa trên `localhost` / mạng tin cậy; triển khai Internet cần bọc TLS.
 
@@ -27,14 +27,12 @@
 | `GET_HISTORY` | `auctionId`, `offset` (mặc định `0`) | Đăng nhập; trả 100 lượt đặt giá/trang, `nextOffset`, `total` |
 | `SUBSCRIBE` | `auctionId` | Đăng nhập; trả snapshot hiện tại và đăng ký nhận `NEW_BID` / `AUCTION_FINISHED` (tối đa 100/session) |
 | `UNSUBSCRIBE` | `auctionId` | Hủy theo dõi phiên đấu giá |
-| `CREATE_AUCTION` | `name`, `description`, `category` (`ELECTRONICS`/`ART`/`VEHICLE`), `startingPrice`, `extra1`, `extra2`, `startDelaySeconds`, `durationSeconds`, `antiSniping` | `SELLER` / `ADMIN`; trả snapshot `auction` |
+| `CREATE_AUCTION` | `name`, `description`, `category` (`ELECTRONICS`/`ART`/`VEHICLE`), `startingPrice`, `extra1`, `extra2`, `startDelaySeconds`, `durationSeconds` | `SELLER` / `ADMIN`; trả snapshot `auction` |
 | `UPDATE_AUCTION` | `auctionId`, tùy chọn `version` (optimistic lock) và các trường `CREATE_AUCTION` | Chủ sở hữu / `ADMIN`, chỉ khi `OPEN` |
 | `DELETE_AUCTION` | `auctionId` | Chủ sở hữu / `ADMIN`, chỉ `OPEN`/`CANCELED` chưa có bid; phát `AUCTION_DELETED` |
 | `START_AUCTION` | `auctionId` | Chủ sở hữu / `ADMIN`; bắt đầu ngay, giữ nguyên thời lượng phiên |
 | `CANCEL_AUCTION` | `auctionId` | Chủ sở hữu / `ADMIN`; hủy phiên `OPEN`/`RUNNING`/`FINISHED` |
 | `PLACE_BID` | `auctionId`, `amount` (số nguyên dương VND `> currentPrice`) | `BIDDER`; đặt giá nguyên tử và phát `NEW_BID` / `AUCTION_UPDATED` |
-| `AUTO_BID` | `auctionId`, `maxBid`, `increment` | `BIDDER`; tối đa `10^15` VND, ưu tiên đăng ký sớm khi hòa trần |
-| `REMOVE_AUTO_BID` | `auctionId` | `BIDDER`; hủy cấu hình auto-bid của chính mình |
 | `PAY_AUCTION` | `auctionId` | Người thắng khi phiên `FINISHED`; thanh toán mô phỏng → `PAID` |
 | `LIST_USERS` | `{}` | `ADMIN`; trả danh sách `{id, username, role}` không lộ mật khẩu |
 
