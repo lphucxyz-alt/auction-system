@@ -39,7 +39,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 
-
+/** Realtime bidding workspace subscribing to server push events without polling. */
 public class MainController {
     private static final DateTimeFormatter TIME_FMT =
             DateTimeFormatter.ofPattern("dd/MM HH:mm:ss").withZone(ZoneId.systemDefault());
@@ -59,6 +59,7 @@ public class MainController {
     @FXML private HBox boxBidControls;
     @FXML private TextField txtBidAmount;
     @FXML private Button btnPlaceBid;
+    @FXML private Button btnPayWinner;
 
     @FXML private TableView<JsonObject> historyTable;
     @FXML private TableColumn<JsonObject, String> colBidUser;
@@ -74,6 +75,7 @@ public class MainController {
     private String subscribedAuctionId;
     private Timeline countdownTimer;
 
+    /** Binds table columns, registers Socket push listener, and loads live auctions. */
     @FXML
     public void initialize() {
         itemNameColumn.setCellValueFactory(new PropertyValueFactory<>("itemName"));
@@ -115,6 +117,12 @@ public class MainController {
         AuctionConnection conn = ClientSession.connection();
         if (conn != null) {
             conn.onEvent(msg -> Platform.runLater(() -> handleServerEvent(msg)));
+            conn.onDisconnect(
+                    err ->
+                            Platform.runLater(
+                                    () ->
+                                            returnToLoginOnSessionLoss(
+                                                    "Mất kết nối tới máy chủ: " + LoginController.extractMessage(err))));
             loadAuctionsFromServer();
         }
 
@@ -180,6 +188,13 @@ public class MainController {
                     renderDetail(table.getSelectionModel().getSelectedItem());
                 }
             }
+            case MessageType.KICKED_OUT -> {
+                String reason =
+                        payload.has("message")
+                                ? payload.get("message").getAsString()
+                                : "Tài khoản đã đăng nhập ở thiết bị khác.";
+                returnToLoginOnSessionLoss(reason);
+            }
             default -> {
                 // Other events handled in subsequent iterations.
             }
@@ -219,6 +234,13 @@ public class MainController {
         boolean canBidRole = ClientSession.role() == Role.BIDDER;
         boxBidControls.setVisible(canBidRole);
         boxBidControls.setManaged(canBidRole);
+        boolean canPay =
+                vm != null
+                        && vm.getStatus() == AuctionStatus.FINISHED
+                        && !vm.getWinnerId().isEmpty()
+                        && vm.getWinnerId().equals(ClientSession.userId());
+        btnPayWinner.setVisible(canPay);
+        btnPayWinner.setManaged(canPay);
         if (vm == null) {
             lblDetailCategory.setText("CHI TIẾT PHIÊN");
             lblDetailTitle.setText("Chọn một phiên đấu giá bên trái");
@@ -382,6 +404,37 @@ public class MainController {
     }
 
     @FXML
+    private void handlePayWinner(ActionEvent event) {
+        AuctionViewModel selected = table.getSelectionModel().getSelectedItem();
+        AuctionConnection conn = ClientSession.connection();
+        if (selected == null || conn == null) {
+            return;
+        }
+        JsonObject payload = new JsonObject();
+        payload.addProperty("auctionId", selected.getId());
+        conn.request(MessageType.PAY_AUCTION, payload)
+                .whenComplete(
+                        (res, err) ->
+                                Platform.runLater(
+                                        () -> {
+                                            if (err != null) {
+                                                UiAlerts.show(
+                                                        Alert.AlertType.ERROR,
+                                                        "Không thể thanh toán",
+                                                        LoginController.extractMessage(err));
+                                                return;
+                                            }
+                                            if (res.has("auction")) {
+                                                mergeSnapshot(res.getAsJsonObject("auction"));
+                                            }
+                                            UiAlerts.show(
+                                                    Alert.AlertType.INFORMATION,
+                                                    "Thanh toán thành công",
+                                                    "Phiên đấu giá đã chuyển sang trạng thái PAID!");
+                                        }));
+    }
+
+    @FXML
     private void handleOpenRoleScreen(ActionEvent event) {
         stopTimer();
         String fxml = ClientSession.role() == Role.SELLER ? "seller.fxml" : "admin.fxml";
@@ -414,6 +467,25 @@ public class MainController {
         }
     }
 
+    private void returnToLoginOnSessionLoss(String reason) {
+        stopTimer();
+        ClientSession.close();
+        if (table == null || table.getScene() == null) {
+            return;
+        }
+        Stage stage = (Stage) table.getScene().getWindow();
+        if (stage == null) {
+            return;
+        }
+        try {
+            Parent root = FXMLLoader.load(getClass().getResource("login.fxml"));
+            stage.setScene(new Scene(root, 440, 380));
+            stage.setTitle("Online Auction System - Đăng nhập (" + reason + ")");
+        } catch (IOException ignored) {
+            lblMessage.setText(reason);
+        }
+    }
+
     private void stopTimer() {
         if (countdownTimer != null) {
             countdownTimer.stop();
@@ -428,5 +500,7 @@ public class MainController {
         }
     }
 }
+
+
 
 
