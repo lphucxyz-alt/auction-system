@@ -93,6 +93,13 @@ flowchart LR
 
 ![Sơ đồ lớp hệ thống](BDN7.drawio.png)
 
+### Bộ 4 sơ đồ lớp chi tiết mở rộng theo từng vai (nhánh `dev`)
+
+* **Vai A (Domain Model):** [`docs/diagrams/01-vai-A-domain.png`](docs/diagrams/01-vai-A-domain.png) · [`common/README.md`](common/README.md)
+* **Vai B (Auction Core & Concurrency):** [`docs/diagrams/02-vai-B-auction.png`](docs/diagrams/02-vai-B-auction.png) · [`common/README.md`](common/README.md)
+* **Vai C (Server Socket & Storage):** [`docs/diagrams/03-vai-C-server.png`](docs/diagrams/03-vai-C-server.png) · [`server/README.md`](server/README.md)
+* **Vai D & E (Client JavaFX MVC):** [`docs/diagrams/04-vai-DE-client.png`](docs/diagrams/04-vai-DE-client.png) · [`client/README.md`](client/README.md)
+
 > Chi tiết giao thức trao đổi xem tại [`docs/protocol.md`](docs/protocol.md); các quyết định thiết kế xem tại [`docs/decisions.md`](docs/decisions.md).
 
 ---
