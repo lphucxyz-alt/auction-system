@@ -56,6 +56,13 @@ flowchart LR
 
 ![Sơ đồ lớp hệ thống](BDN7.drawio.png)
 
+### Sơ đồ lớp chi tiết mở rộng — Vai C & Tầng Server (TCP Socket, Giao thức & Lưu trữ)
+
+![Sơ đồ lớp chi tiết Vai C](docs/diagrams/03-vai-C-server.png)
+
+* **Nối từ sơ đồ tổng (`BDN7.drawio.png` trên nhánh `main`):** Mở rộng cụm Server (`ServerMain`, `AuctionServer`, `AuctionApplication`, `UserService`, `FileStore`), nhận kết nối TCP/JSON từ `AuctionConnection` (Vai D) và thao tác trên `User` / `Auction` (Vai A, B).
+* File nguồn draw.io: [`docs/diagrams/03-vai-C-server.drawio`](docs/diagrams/03-vai-C-server.drawio)
+
 File nguồn vẽ bằng draw.io: [`BDN7.drawio`](BDN7.drawio).
 
 Các khối có viền đậm và dấu `...` trên sơ đồ tổng là các điểm mở rộng chi tiết theo từng vai (xem sơ đồ riêng trong `README.md` của từng nhánh hoặc trong các module trên nhánh `dev`):
