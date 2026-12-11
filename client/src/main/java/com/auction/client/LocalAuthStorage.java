@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 /** In-memory storage for offline test user accounts. */
+
 public final class LocalAuthStorage {
   /**
    * Immutable user credential record.
