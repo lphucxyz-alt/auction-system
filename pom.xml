@@ -22,7 +22,7 @@
     <gson.version>2.10.1</gson.version>
     <monocle.version>21.0.2</monocle.version>
     <checkstyle.severity>warning</checkstyle.severity>
-    <checkstyle.failOnViolation>false</checkstyle.failOnViolation>
+    <checkstyle.failOnViolation>true</checkstyle.failOnViolation>
   </properties>
   <dependencyManagement>
     <dependencies>

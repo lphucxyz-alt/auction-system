@@ -181,9 +181,7 @@ class ClientWorkflowTest {
             });
 
         awaitFx(
-            () ->
-                adminRef[0].getAllAuctions().size() == 2
-                    && adminRef[0].getUsers().size() == 3);
+            () -> adminRef[0].getAllAuctions().size() == 2 && adminRef[0].getUsers().size() == 3);
         screenshot(stage, "admin.png");
 
         fx(
@@ -269,8 +267,7 @@ class ClientWorkflowTest {
         assertEquals(MessageType.RESULT, subResult.getType());
         assertEquals("req-sub-1", subResult.getRequestId());
         assertEquals(
-            auctionId,
-            subResult.getPayload().getAsJsonObject("auction").get("id").getAsString());
+            auctionId, subResult.getPayload().getAsJsonObject("auction").get("id").getAsString());
 
         Message unsubscribe = new Message("UNSUBSCRIBE", "req-unsub-1", subPayload);
         out.write(unsubscribe.toJson() + "\n");
@@ -456,9 +453,7 @@ class ClientWorkflowTest {
                 return null;
               });
           awaitFx(
-              () ->
-                  adminRef[0].getAllAuctions().size() == 4
-                      && adminRef[0].getUsers().size() == 4);
+              () -> adminRef[0].getAllAuctions().size() == 4 && adminRef[0].getUsers().size() == 4);
         } finally {
           fx(
               () -> {
@@ -673,11 +668,16 @@ class ClientWorkflowTest {
         case "LIST_AUCTIONS" -> {
           JsonArray list = new JsonArray();
           list.add(
-              lot("auc-1", "seller-1", "seller", "Laptop Gaming LOQ", "ELECTRONICS",
-                  15_000_000L, "OPEN"));
+              lot(
+                  "auc-1",
+                  "seller-1",
+                  "seller",
+                  "Laptop Gaming LOQ",
+                  "ELECTRONICS",
+                  15_000_000L,
+                  "OPEN"));
           list.add(
-              lot("auc-2", "seller-2", "other", "Tranh Sơn Dầu Cổ", "ART",
-                  3_600_000L, "RUNNING"));
+              lot("auc-2", "seller-2", "other", "Tranh Sơn Dầu Cổ", "ART", 3_600_000L, "RUNNING"));
           JsonObject payload = new JsonObject();
           payload.add("auctions", list);
           yield new Message(MessageType.RESULT, req.getRequestId(), payload);

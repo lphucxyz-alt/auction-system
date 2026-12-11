@@ -74,7 +74,6 @@ class SellerValidationTest {
     assertDoesNotThrow(() -> SellerController.validateInput("Bức tranh Đông Hồ", "1"));
     assertDoesNotThrow(() -> SellerController.validateInput("Bức tranh Đông Hồ", "500000"));
     assertDoesNotThrow(() -> SellerController.validateInput("Xe VinFast VF8", "850000000"));
-    assertDoesNotThrow(
-        () -> SellerController.validateInput("a".repeat(120), "999999999999999"));
+    assertDoesNotThrow(() -> SellerController.validateInput("a".repeat(120), "999999999999999"));
   }
 }

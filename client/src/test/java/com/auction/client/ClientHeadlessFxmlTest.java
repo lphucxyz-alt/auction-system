@@ -92,15 +92,12 @@ class ClientHeadlessFxmlTest {
   void sellerInputValidationRejectsOutOfBoundsValues() {
     SellerController.validateInput("Laptop Dell", "15000000");
 
-    assertThrows(
-        IllegalArgumentException.class, () -> SellerController.validateInput(" ", "1000"));
+    assertThrows(IllegalArgumentException.class, () -> SellerController.validateInput(" ", "1000"));
     assertThrows(
         IllegalArgumentException.class,
         () -> SellerController.validateInput("a".repeat(121), "1000"));
-    assertThrows(
-        IllegalArgumentException.class, () -> SellerController.validateInput("Item", ""));
-    assertThrows(
-        IllegalArgumentException.class, () -> SellerController.validateInput("Item", "0"));
+    assertThrows(IllegalArgumentException.class, () -> SellerController.validateInput("Item", ""));
+    assertThrows(IllegalArgumentException.class, () -> SellerController.validateInput("Item", "0"));
     assertThrows(
         IllegalArgumentException.class, () -> SellerController.validateInput("Item", "99.5"));
     assertThrows(

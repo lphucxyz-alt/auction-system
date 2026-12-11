@@ -1,6 +1,6 @@
 package com.auction.common.model;
 
-/** Lifecycle statuses for an auction and their permitted state transitions. */
+/** Lifecycle states of an auction and their valid transitions. */
 public enum AuctionStatus {
   OPEN,
   RUNNING,
@@ -8,7 +8,7 @@ public enum AuctionStatus {
   PAID,
   CANCELED;
 
-  /** Returns {@code true} if transitioning from this status to {@code next} is valid. */
+  /** Returns whether transitioning from this status to {@code next} is allowed. */
   public boolean canTransitionTo(AuctionStatus next) {
     if (next == null) {
       return false;

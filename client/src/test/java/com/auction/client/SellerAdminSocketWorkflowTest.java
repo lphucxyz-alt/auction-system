@@ -99,11 +99,31 @@ class SellerAdminSocketWorkflowTest {
 
     try (LoopbackAuctionStub server = new LoopbackAuctionStub()) {
       server.addAuction(
-          auctionJson("auc-other", "seller-other", "other_seller", "Phiên người khác",
-              "ELECTRONICS", 2_000_000L, 2_000_000L, "OPEN", 1L, "", 0));
+          auctionJson(
+              "auc-other",
+              "seller-other",
+              "other_seller",
+              "Phiên người khác",
+              "ELECTRONICS",
+              2_000_000L,
+              2_000_000L,
+              "OPEN",
+              1L,
+              "",
+              0));
       server.addAuction(
-          auctionJson("auc-mine-1", "seller-1", "seller", "Laptop Dell XPS",
-              "ELECTRONICS", 15_000_000L, 15_000_000L, "OPEN", 1L, "", 0));
+          auctionJson(
+              "auc-mine-1",
+              "seller-1",
+              "seller",
+              "Laptop Dell XPS",
+              "ELECTRONICS",
+              15_000_000L,
+              15_000_000L,
+              "OPEN",
+              1L,
+              "",
+              0));
 
       AuctionConnection conn = new AuctionConnection("127.0.0.1", server.getPort());
       ClientSession.open(conn, userJson("seller-1", "seller", "SELLER"));
@@ -247,8 +267,18 @@ class SellerAdminSocketWorkflowTest {
                         .orElseThrow()
                         .getId());
         JsonObject bidSnap =
-            auctionJson(runningId, "seller-1", "seller", "Tranh Sơn Mài Đã Sửa",
-                "ART", 3_500_000L, 4_200_000L, "RUNNING", 10L, "bidder1", 1);
+            auctionJson(
+                runningId,
+                "seller-1",
+                "seller",
+                "Tranh Sơn Mài Đã Sửa",
+                "ART",
+                3_500_000L,
+                4_200_000L,
+                "RUNNING",
+                10L,
+                "bidder1",
+                1);
         JsonObject bidPayload = new JsonObject();
         bidPayload.add("auction", bidSnap);
         server.pushEvent(MessageType.NEW_BID, bidPayload);
@@ -257,9 +287,7 @@ class SellerAdminSocketWorkflowTest {
             () ->
                 table(stage, "#sellerTable").getItems().stream()
                     .anyMatch(
-                        a ->
-                            runningId.equals(a.getId())
-                                && a.getCurrentPriceVnd() == 4_200_000L));
+                        a -> runningId.equals(a.getId()) && a.getCurrentPriceVnd() == 4_200_000L));
         fx(
             () -> {
               assertTrue(
@@ -329,11 +357,31 @@ class SellerAdminSocketWorkflowTest {
       server.addUser("u-3", "bidder1", "BIDDER");
 
       server.addAuction(
-          auctionJson("auc-running-bid", "u-2", "seller", "Xe VinFast VF8",
-              "VEHICLE", 800_000_000L, 850_000_000L, "RUNNING", 2L, "bidder1", 3));
+          auctionJson(
+              "auc-running-bid",
+              "u-2",
+              "seller",
+              "Xe VinFast VF8",
+              "VEHICLE",
+              800_000_000L,
+              850_000_000L,
+              "RUNNING",
+              2L,
+              "bidder1",
+              3));
       server.addAuction(
-          auctionJson("auc-canceled-empty", "u-2", "seller", "Đồng hồ cổ",
-              "ART", 5_000_000L, 5_000_000L, "CANCELED", 1L, "", 0));
+          auctionJson(
+              "auc-canceled-empty",
+              "u-2",
+              "seller",
+              "Đồng hồ cổ",
+              "ART",
+              5_000_000L,
+              5_000_000L,
+              "CANCELED",
+              1L,
+              "",
+              0));
 
       AuctionConnection conn = new AuctionConnection("127.0.0.1", server.getPort());
       ClientSession.open(conn, userJson("u-1", "admin", "ADMIN"));
@@ -417,11 +465,7 @@ class SellerAdminSocketWorkflowTest {
         kickPayload.addProperty("message", "Tài khoản admin vừa đăng nhập ở máy khác");
         server.pushEvent(MessageType.KICKED_OUT, kickPayload);
 
-        awaitFx(
-            () ->
-                label(stage, "#lblStatus")
-                    .getText()
-                    .contains("đăng nhập ở máy khác"));
+        awaitFx(() -> label(stage, "#lblStatus").getText().contains("đăng nhập ở máy khác"));
         fx(
             () -> {
               assertTrue(button(stage, "#btnRefresh").isDisabled());

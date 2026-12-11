@@ -34,10 +34,8 @@ class AuctionRulesTest {
     assertThrows(InvalidBidException.class, () -> a.placeBid("buyer", 100L, now));
     assertThrows(InvalidBidException.class, () -> a.placeBid("seller", 200L, now));
     assertThrows(InvalidBidException.class, () -> a.placeBid("", 200L, now));
-    assertThrows(
-        InvalidBidException.class, () -> a.placeBid("buyer", Auction.MAX_AMOUNT + 1, now));
-    assertThrows(
-        AuctionClosedException.class, () -> a.placeBid("buyer", 200L, a.getEndTime()));
+    assertThrows(InvalidBidException.class, () -> a.placeBid("buyer", Auction.MAX_AMOUNT + 1, now));
+    assertThrows(AuctionClosedException.class, () -> a.placeBid("buyer", 200L, a.getEndTime()));
     assertEquals(AuctionStatus.FINISHED, a.getStatus());
 
     Auction live =
@@ -47,9 +45,7 @@ class AuctionRulesTest {
             Instant.now().minusSeconds(1),
             Instant.now().plusSeconds(60));
     live.start();
-    assertThrows(
-        InvalidBidException.class,
-        () -> live.placeBid(new Bidder("buyer", "pw"), 150.5));
+    assertThrows(InvalidBidException.class, () -> live.placeBid(new Bidder("buyer", "pw"), 150.5));
     assertThrows(
         InvalidBidException.class,
         () -> live.placeBid(new Bidder("buyer", "pw"), Double.POSITIVE_INFINITY));
@@ -80,8 +76,7 @@ class AuctionRulesTest {
     a.placeBid("first", Auction.MAX_AMOUNT, now);
     assertEquals(Auction.MAX_AMOUNT, a.getCurrentPrice());
     assertEquals("first", a.getLeaderId());
-    assertThrows(
-        InvalidBidException.class, () -> a.placeBid("second", Auction.MAX_AMOUNT, now));
+    assertThrows(InvalidBidException.class, () -> a.placeBid("second", Auction.MAX_AMOUNT, now));
   }
 
   @Test
@@ -107,18 +102,10 @@ class AuctionRulesTest {
     assertThrows(IllegalArgumentException.class, () -> new Art("", "", 100L, "A"));
     assertThrows(IllegalArgumentException.class, () -> new Auction(null, "seller", now));
 
-    Auction a =
-        new Auction(
-            new Vehicle("Vespa", "", 100L, 0L),
-            "seller",
-            now,
-            now.plusSeconds(10));
+    Auction a = new Auction(new Vehicle("Vespa", "", 100L, 0L), "seller", now, now.plusSeconds(10));
     final long initialVersion = a.getVersion();
 
-    a.update(
-        new Electronics("Camera", "", 200L, 12),
-        now.plusSeconds(3),
-        now.plusSeconds(23));
+    a.update(new Electronics("Camera", "", 200L, 12), now.plusSeconds(3), now.plusSeconds(23));
     assertEquals(200L, a.getCurrentPrice());
     assertTrue(a.getItem() instanceof Electronics);
     assertTrue(a.getVersion() > initialVersion);
@@ -128,9 +115,7 @@ class AuctionRulesTest {
     assertEquals(AuctionStatus.RUNNING, a.getStatus());
     assertEquals(now.plusSeconds(21), a.getEndTime());
 
-    assertThrows(
-        AuctionException.class,
-        () -> a.update(a.getItem(), now, now.plusSeconds(3)));
+    assertThrows(AuctionException.class, () -> a.update(a.getItem(), now, now.plusSeconds(3)));
     assertThrows(AuctionException.class, () -> a.startNow(now));
   }
 
@@ -138,9 +123,7 @@ class AuctionRulesTest {
   void draftRejectsIncompleteUpdateWithoutLosingItem() {
     Item original = new Art("Tranh", "", 100L, "A");
     Auction a = new Auction(original, "seller", now, now.plusSeconds(60));
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> a.update(null, now, now.plusSeconds(60)));
+    assertThrows(IllegalArgumentException.class, () -> a.update(null, now, now.plusSeconds(60)));
     assertEquals(original, a.getItem());
     assertEquals(100L, a.getCurrentPrice());
   }
@@ -241,4 +224,3 @@ class AuctionRulesTest {
     assertEquals(250.0, tx.getPrice());
   }
 }
-

@@ -9,160 +9,227 @@ import com.auction.server.dao.FileStore;
 import com.auction.server.network.AuctionServer;
 import com.google.gson.JsonObject;
 import java.nio.file.Path;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.chart.LineChart;
+import javafx.scene.control.Button;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+/** Headless integration test verifying realtime LineChart price curve updates via TCP Socket. */
 class PriceChartRealtimeTest {
-  @TempDir
-  Path dataDir;
+  private static final int WAIT_SECONDS = 10;
+
+  @TempDir Path dataDir;
 
   @BeforeAll
   static void initToolkit() throws Exception {
     CountDownLatch latch = new CountDownLatch(1);
     try {
-      Platform.startup(latch::countDown);
+      Platform.startup(
+          () -> {
+            Platform.setImplicitExit(false);
+            latch.countDown();
+          });
     } catch (IllegalStateException alreadyRunning) {
+      Platform.setImplicitExit(false);
       latch.countDown();
     }
-    assertTrue(latch.await(10, TimeUnit.SECONDS));
+    assertTrue(latch.await(WAIT_SECONDS, TimeUnit.SECONDS));
   }
 
   @Test
-  void lineChartAutomaticallyAppendsPointsWhenAnotherClientPlacesBids() throws Exception {
+  void offlineAccountCanLogInAfterRegistration() {
+    LocalAuthStorage.register("user_offline_demo", "Offline123!");
+    assertEquals(
+        "user_offline_demo", LocalAuthStorage.login("user_offline_demo", "Offline123!").username());
+  }
+
+  @AfterEach
+  void cleanup() {
+    ClientSession.close();
+    System.clearProperty("auction.host");
+    System.clearProperty("auction.port");
+  }
+
+  private static <T> T fx(Callable<T> task) throws Exception {
+    FutureTask<T> future = new FutureTask<>(task);
+    Platform.runLater(future);
+    return future.get(WAIT_SECONDS, TimeUnit.SECONDS);
+  }
+
+  private static void awaitFx(BooleanSupplier condition) throws Exception {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS);
+    while (System.nanoTime() < deadline) {
+      if (fx(condition::getAsBoolean)) {
+        return;
+      }
+      Thread.sleep(40);
+    }
+    assertTrue(fx(condition::getAsBoolean), "Condition not satisfied on FX thread within timeout");
+  }
+
+  private static int chartPointCount(Stage stage) {
+    @SuppressWarnings("unchecked")
+    LineChart<String, Number> chart =
+        (LineChart<String, Number>) stage.getScene().lookup("#priceChart");
+    if (chart == null || chart.getData().isEmpty()) {
+      return 0;
+    }
+    return chart.getData().getFirst().getData().size();
+  }
+
+  @Test
+  void priceChartAppendsPointsInRealtimeWhenAnotherClientBids() throws Exception {
     try (FileStore store = new FileStore(dataDir)) {
-      AuctionApplication app = new AuctionApplication();
+      AuctionApplication app = new AuctionApplication(store);
       app.seedDemo();
       try (AuctionServer server = new AuctionServer(app, "127.0.0.1", 0)) {
         server.start();
-        AuctionConnection seller = login(server.getPort(), "seller", "DemoSeller123!");
+        int port = server.getPort();
+        System.setProperty("auction.host", "127.0.0.1");
+        System.setProperty("auction.port", Integer.toString(port));
 
-        // Seller creates a fresh RUNNING auction with 0 bids initially (1 point: "Khởi điểm")
-        JsonObject createReq = new JsonObject();
-        createReq.addProperty("category", "ELECTRONICS");
-        createReq.addProperty("name", "Đồng hồ Garmin Forerunner");
-        createReq.addProperty("description", "GPS chạy bộ chuyên nghiệp");
-        createReq.addProperty("startingPrice", 7_000_000L);
-        createReq.addProperty("warrantyMonths", 12);
-        createReq.addProperty("startDelaySeconds", 0L);
-        createReq.addProperty("durationSeconds", 600L);
-        String auctionId =
-            seller
-                .request(MessageType.CREATE_AUCTION, createReq)
-                .get(5, TimeUnit.SECONDS)
-                .getAsJsonObject("auction")
-                .get("id")
-                .getAsString();
+        // Seller creates and starts a fresh auction for realtime chart verification.
+        String auctionId;
+        try (AuctionConnection sellerConn = new AuctionConnection("127.0.0.1", port)) {
+          JsonObject sellerLogin = new JsonObject();
+          sellerLogin.addProperty("username", "seller");
+          sellerLogin.addProperty("password", "DemoSeller123!");
+          sellerConn.request(MessageType.LOGIN, sellerLogin).get(WAIT_SECONDS, TimeUnit.SECONDS);
 
-        // Bidder1 opens main.fxml UI and selects the newly created auction
-        openBidderSession(server.getPort(), "bidder1", "DemoBidder123!");
-        MainController controller = loadMainScreen();
-        Thread.sleep(250);
-        runOnFx(() -> controller.selectAuctionById(auctionId));
-        Thread.sleep(200);
-        assertEquals(1, controller.getPriceChartPointCount());
-        AuctionConnection bidder2 = login(server.getPort(), "bidder2", "DemoBidder123!");
+          JsonObject create = new JsonObject();
+          create.addProperty("name", "Đồng hồ cơ Realtime Chart");
+          create.addProperty("description", "Kiểm thử biểu đồ đường giá thời gian thực");
+          create.addProperty("category", "ART");
+          create.addProperty("extra1", "Nghệ nhân A");
+          create.addProperty("startingPrice", 5_000_000L);
+          create.addProperty("startDelaySeconds", 300L);
+          create.addProperty("durationSeconds", 120L);
+          auctionId =
+              sellerConn
+                  .request(MessageType.CREATE_AUCTION, create)
+                  .get(WAIT_SECONDS, TimeUnit.SECONDS)
+                  .getAsJsonObject("auction")
+                  .get("id")
+                  .getAsString();
 
-        // Bidder2 places 2 consecutive bids from a separate socket -> Bidder1's LineChart updates!
-        JsonObject bid1 = new JsonObject();
-        bid1.addProperty("auctionId", auctionId);
-        bid1.addProperty("amount", 7_500_000L);
-        bidder2.request(MessageType.PLACE_BID, bid1).get(5, TimeUnit.SECONDS);
+          JsonObject startReq = new JsonObject();
+          startReq.addProperty("auctionId", auctionId);
+          sellerConn
+              .request(MessageType.START_AUCTION, startReq)
+              .get(WAIT_SECONDS, TimeUnit.SECONDS);
+        }
 
-        JsonObject bid2 = new JsonObject();
-        bid2.addProperty("auctionId", auctionId);
-        bid2.addProperty("amount", 8_200_000L);
-        bidder2.request(MessageType.PLACE_BID, bid2).get(5, TimeUnit.SECONDS);
+        // Bidder 1 opens the real main.fxml GUI and selects the running auction.
+        AuctionConnection bidder1Conn = new AuctionConnection("127.0.0.1", port);
+        JsonObject b1Login = new JsonObject();
+        b1Login.addProperty("username", "bidder1");
+        b1Login.addProperty("password", "DemoBidder123!");
+        JsonObject b1User =
+            bidder1Conn
+                .request(MessageType.LOGIN, b1Login)
+                .get(WAIT_SECONDS, TimeUnit.SECONDS)
+                .getAsJsonObject("user");
+        ClientSession.open(bidder1Conn, b1User);
 
-        // Verify GET_HISTORY pagination endpoint as well
-        JsonObject histReq = new JsonObject();
-        histReq.addProperty("auctionId", auctionId);
-        JsonObject histRes =
-            bidder2.request(MessageType.GET_HISTORY, histReq).get(5, TimeUnit.SECONDS);
-        assertEquals(2, histRes.get("total").getAsInt());
+        Stage stage =
+            fx(
+                () -> {
+                  Stage s = new Stage();
+                  Parent root = FXMLLoader.load(App.class.getResource("main.fxml"));
+                  s.setScene(new Scene(root, 1080, 700));
+                  s.show();
+                  return s;
+                });
+        try {
+          awaitFx(
+              () ->
+                  stage.getScene().lookup("#table") instanceof TableView<?> tbl
+                      && tbl.getItems().size() >= 4);
 
-        Thread.sleep(250);
-        assertEquals(
-            3,
-            controller.getPriceChartPointCount(),
-            "LineChart phải có 3 điểm (Khởi điểm + 2 lượt đặt giá realtime)");
-        runOnFx(() -> controller.handleLoadFullHistory(null));
-        Thread.sleep(200);
-        assertEquals(3, controller.getPriceChartPointCount());
-        ClientSession.close();
+          fx(
+              () -> {
+                @SuppressWarnings("unchecked")
+                TableView<AuctionViewModel> tbl =
+                    (TableView<AuctionViewModel>) stage.getScene().lookup("#table");
+                AuctionViewModel target =
+                    tbl.getItems().stream()
+                        .filter(a -> auctionId.equals(a.getId()))
+                        .findFirst()
+                        .orElseThrow();
+                tbl.getSelectionModel().select(target);
+                return null;
+              });
+          awaitFx(() -> chartPointCount(stage) == 0);
+
+          // 1. Bidder 1 places first bid from GUI -> LineChart plots point #1 (5,500,000).
+          fx(
+              () -> {
+                ((TextField) stage.getScene().lookup("#txtBidAmount")).setText("5500000");
+                ((Button) stage.getScene().lookup("#btnPlaceBid")).fire();
+                return null;
+              });
+          awaitFx(() -> chartPointCount(stage) == 1);
+
+          // 2. Bidder 2 places two bids over another Socket -> LineChart updates live to 3 points.
+          try (AuctionConnection bidder2Conn = new AuctionConnection("127.0.0.1", port)) {
+            JsonObject b2Login = new JsonObject();
+            b2Login.addProperty("username", "bidder2");
+            b2Login.addProperty("password", "DemoBidder123!");
+            bidder2Conn.request(MessageType.LOGIN, b2Login).get(WAIT_SECONDS, TimeUnit.SECONDS);
+
+            JsonObject bid2 = new JsonObject();
+            bid2.addProperty("auctionId", auctionId);
+            bid2.addProperty("amount", 6_000_000L);
+            bidder2Conn.request(MessageType.PLACE_BID, bid2).get(WAIT_SECONDS, TimeUnit.SECONDS);
+            awaitFx(() -> chartPointCount(stage) == 2);
+
+            JsonObject bid3 = new JsonObject();
+            bid3.addProperty("auctionId", auctionId);
+            bid3.addProperty("amount", 6_750_000L);
+            bidder2Conn.request(MessageType.PLACE_BID, bid3).get(WAIT_SECONDS, TimeUnit.SECONDS);
+            awaitFx(() -> chartPointCount(stage) == 3);
+          }
+
+          long lastY =
+              fx(
+                  () -> {
+                    @SuppressWarnings("unchecked")
+                    LineChart<String, Number> chart =
+                        (LineChart<String, Number>) stage.getScene().lookup("#priceChart");
+                    return chart.getData().getFirst().getData().getLast().getYValue().longValue();
+                  });
+          assertEquals(6_750_000L, lastY);
+
+          // 3. Clicking "Tải toàn bộ lịch sử" preserves all 3 points cleanly via GET_HISTORY.
+          fx(
+              () -> {
+                ((Button) stage.getScene().lookup("#btnLoadAllHistory")).fire();
+                return null;
+              });
+          awaitFx(() -> chartPointCount(stage) == 3);
+        } finally {
+          fx(
+              () -> {
+                stage.close();
+                return null;
+              });
+          ClientSession.close();
+        }
       }
     }
   }
-
-  @Test
-  void offlineAuthFallbackAndViewModelFormattingRemainConsistent() {
-    LocalAuthStorage.register("user_offline_demo", "Offline123!");
-    LocalAuthStorage.StoredAccount acc =
-        LocalAuthStorage.login("user_offline_demo", "Offline123!");
-    assertEquals("user_offline_demo", acc.username());
-  }
-
-  private static AuctionConnection login(int port, String user, String pass) throws Exception {
-    AuctionConnection conn = new AuctionConnection("127.0.0.1", port);
-    JsonObject req = new JsonObject();
-    req.addProperty("username", user);
-    req.addProperty("password", pass);
-    conn.request(MessageType.LOGIN, req).get(5, TimeUnit.SECONDS);
-    return conn;
-  }
-
-  private static void openBidderSession(int port, String user, String pass) throws Exception {
-    AuctionConnection conn = new AuctionConnection("127.0.0.1", port);
-    JsonObject req = new JsonObject();
-    req.addProperty("username", user);
-    req.addProperty("password", pass);
-    JsonObject res = conn.request(MessageType.LOGIN, req).get(5, TimeUnit.SECONDS);
-    ClientSession.open(conn, res.getAsJsonObject("user"));
-  }
-
-  private static MainController loadMainScreen() throws Exception {
-    AtomicReference<MainController> ref = new AtomicReference<>();
-    runOnFx(
-        () -> {
-          try {
-            FXMLLoader loader = new FXMLLoader(App.class.getResource("main.fxml"));
-            Parent root = loader.load();
-            Stage stage = new Stage();
-            stage.setScene(new Scene(root, 1080, 680));
-            stage.show();
-            ref.set(loader.getController());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
-    return ref.get();
-  }
-
-  private static void runOnFx(Runnable action) throws Exception {
-    CountDownLatch latch = new CountDownLatch(1);
-    AtomicReference<Throwable> err = new AtomicReference<>();
-    Platform.runLater(
-        () -> {
-          try {
-            action.run();
-          } catch (Throwable t) {
-            err.set(t);
-          } finally {
-            latch.countDown();
-          }
-        });
-    assertTrue(latch.await(10, TimeUnit.SECONDS));
-    if (err.get() != null) {
-      throw new AssertionError(err.get());
-    }
-  }
 }
-

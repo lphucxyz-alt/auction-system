@@ -53,14 +53,12 @@ class AuctionApplicationTest {
       forbidAdmin.addProperty("username", "hacker");
       forbidAdmin.addProperty("password", "Secret123!");
       forbidAdmin.addProperty("role", "ADMIN");
-      ApiException forbidden =
-          assertThrows(ApiException.class, () -> app.register(forbidAdmin));
+      ApiException forbidden = assertThrows(ApiException.class, () -> app.register(forbidAdmin));
       assertEquals("FORBIDDEN", forbidden.getCode());
 
       JsonObject usersRes = app.execute(admin, "LIST_USERS", new JsonObject());
       assertEquals(2, usersRes.getAsJsonArray("users").size());
-      assertThrows(
-          ApiException.class, () -> app.execute(bidder, "LIST_USERS", new JsonObject()));
+      assertThrows(ApiException.class, () -> app.execute(bidder, "LIST_USERS", new JsonObject()));
     }
   }
 
@@ -276,8 +274,7 @@ class AuctionApplicationTest {
 
     ApiException shortPass =
         assertThrows(
-            ApiException.class,
-            () -> app.register(registerPayload("valid_user", "123", "BIDDER")));
+            ApiException.class, () -> app.register(registerPayload("valid_user", "123", "BIDDER")));
     assertEquals(ErrorCode.BAD_REQUEST, shortPass.getCode());
 
     ApiException duplicateUser =
@@ -304,19 +301,16 @@ class AuctionApplicationTest {
     staleUpdate.addProperty("auctionId", auctionId);
     staleUpdate.addProperty("version", version + 99L);
     ApiException staleConflict =
-        assertThrows(
-            ApiException.class, () -> app.execute(seller, "UPDATE_AUCTION", staleUpdate));
+        assertThrows(ApiException.class, () -> app.execute(seller, "UPDATE_AUCTION", staleUpdate));
     assertEquals(ErrorCode.CONFLICT, staleConflict.getCode());
 
     JsonObject idPayload = idPayload(auctionId);
     ApiException cancelForbidden =
-        assertThrows(
-            ApiException.class, () -> app.execute(seller2, "CANCEL_AUCTION", idPayload));
+        assertThrows(ApiException.class, () -> app.execute(seller2, "CANCEL_AUCTION", idPayload));
     assertEquals(ErrorCode.FORBIDDEN, cancelForbidden.getCode());
 
     ApiException deleteForbidden =
-        assertThrows(
-            ApiException.class, () -> app.execute(seller2, "DELETE_AUCTION", idPayload));
+        assertThrows(ApiException.class, () -> app.execute(seller2, "DELETE_AUCTION", idPayload));
     assertEquals(ErrorCode.FORBIDDEN, deleteForbidden.getCode());
 
     ApiException bidderCreate =
@@ -340,20 +334,17 @@ class AuctionApplicationTest {
     assertEquals(ErrorCode.BAD_REQUEST, badCategory.getCode());
 
     ApiException unknownCommand =
-        assertThrows(
-            ApiException.class, () -> app.execute(seller, "UNKNOWN_COMMAND", idPayload));
+        assertThrows(ApiException.class, () -> app.execute(seller, "UNKNOWN_COMMAND", idPayload));
     assertEquals(ErrorCode.BAD_REQUEST, unknownCommand.getCode());
 
     app.execute(seller, "START_AUCTION", idPayload);
 
     ApiException deleteRunning =
-        assertThrows(
-            ApiException.class, () -> app.execute(seller, "DELETE_AUCTION", idPayload));
+        assertThrows(ApiException.class, () -> app.execute(seller, "DELETE_AUCTION", idPayload));
     assertEquals(ErrorCode.CONFLICT, deleteRunning.getCode());
 
     ApiException restartRunning =
-        assertThrows(
-            ApiException.class, () -> app.execute(seller, "START_AUCTION", idPayload));
+        assertThrows(ApiException.class, () -> app.execute(seller, "START_AUCTION", idPayload));
     assertEquals(ErrorCode.CONFLICT, restartRunning.getCode());
 
     JsonObject bidPayload = idPayload(auctionId);
@@ -361,8 +352,7 @@ class AuctionApplicationTest {
     app.execute(bidder1, "PLACE_BID", bidPayload);
 
     ApiException payRunning =
-        assertThrows(
-            ApiException.class, () -> app.execute(bidder1, "PAY_AUCTION", idPayload));
+        assertThrows(ApiException.class, () -> app.execute(bidder1, "PAY_AUCTION", idPayload));
     assertEquals(ErrorCode.CONFLICT, payRunning.getCode());
   }
 
@@ -376,9 +366,7 @@ class AuctionApplicationTest {
 
     String auctionId =
         app.execute(
-                seller,
-                "CREATE_AUCTION",
-                auctionPayload("Chart Lot", "ART", 1_000_000L, 300L, 60L))
+                seller, "CREATE_AUCTION", auctionPayload("Chart Lot", "ART", 1_000_000L, 300L, 60L))
             .getAsJsonObject("auction")
             .get("id")
             .getAsString();
@@ -450,4 +438,3 @@ class AuctionApplicationTest {
     return payload;
   }
 }
-
