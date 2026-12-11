@@ -43,8 +43,8 @@ class PriceChartRealtimeTest {
             app.seedDemo();
             try (AuctionServer server = new AuctionServer(app, "127.0.0.1", 0)) {
                 server.start();
-                AuctionConnection seller = login(server.getPort(), "seller", "Seller123!");
-                AuctionConnection bidder2 = login(server.getPort(), "bidder2", "Bidder123!");
+                AuctionConnection seller = login(server.getPort(), "seller", "DemoSeller123!");
+                AuctionConnection bidder2 = login(server.getPort(), "bidder2", "DemoBidder123!");
 
                 // Seller creates a fresh RUNNING auction with 0 bids initially (1 point: "Khởi điểm")
                 JsonObject createReq = new JsonObject();
@@ -64,7 +64,7 @@ class PriceChartRealtimeTest {
                                 .getAsString();
 
                 // Bidder1 opens main.fxml UI and selects the newly created auction
-                openBidderSession(server.getPort(), "bidder1", "Bidder123!");
+                openBidderSession(server.getPort(), "bidder1", "DemoBidder123!");
                 MainController controller = loadMainScreen();
                 Thread.sleep(250);
                 runOnFx(() -> controller.selectAuctionById(auctionId));
