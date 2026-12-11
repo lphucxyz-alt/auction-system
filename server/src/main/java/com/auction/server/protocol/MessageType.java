@@ -19,8 +19,6 @@ public final class MessageType {
   public static final String START_AUCTION = "START_AUCTION";
   public static final String CANCEL_AUCTION = "CANCEL_AUCTION";
   public static final String PLACE_BID = "PLACE_BID";
-  public static final String AUTO_BID = "AUTO_BID";
-  public static final String REMOVE_AUTO_BID = "REMOVE_AUTO_BID";
   public static final String PAY_AUCTION = "PAY_AUCTION";
   public static final String LIST_USERS = "LIST_USERS";
 

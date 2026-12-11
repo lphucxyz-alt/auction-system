@@ -64,7 +64,6 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
@@ -304,7 +303,7 @@ class ClientWorkflowTest {
         int port = server.getPort();
         System.setProperty("auction.port", Integer.toString(port));
 
-        // 1. Real Seller GUI creates (with anti-sniping), updates, and starts a real lot.
+        // 1. Real Seller GUI creates, updates, and starts a real lot.
         AuctionConnection sellerConn = new AuctionConnection("127.0.0.1", port);
         JsonObject sellerLogin = new JsonObject();
         sellerLogin.addProperty("username", "seller");
@@ -340,7 +339,6 @@ class ClientWorkflowTest {
                 ((TextField) stage.getScene().lookup("#txtExtra2")).setText("12");
                 ((TextField) stage.getScene().lookup("#txtDelay")).setText("300");
                 ((TextField) stage.getScene().lookup("#txtDuration")).setText("180");
-                ((CheckBox) stage.getScene().lookup("#chkAntiSniping")).setSelected(true);
                 ((Button) stage.getScene().lookup("#btnCreate")).fire();
                 return null;
               });
@@ -472,7 +470,7 @@ class ClientWorkflowTest {
       }
     }
 
-    // 4. Restarting FileStore + AuctionApplication preserves price, leader, history & antiSniping.
+    // 4. Restarting FileStore + AuctionApplication preserves price, leader, and history.
     try (FileStore reopened = new FileStore(serverDir)) {
       AuctionApplication restored = new AuctionApplication(reopened);
       User bidder2 = restored.login("bidder2", "DemoBidder123!");
@@ -482,12 +480,11 @@ class ClientWorkflowTest {
       assertEquals(27_000_000L, saved.get("currentPrice").getAsLong());
       assertEquals("bidder2", saved.get("leader").getAsString());
       assertEquals(2, saved.get("historyCount").getAsInt());
-      assertTrue(saved.get("antiSniping").getAsBoolean());
     }
   }
 
   @Test
-  void domainLifecycleAutoBidSerializationAndPersistenceWorkEndToEnd() throws Exception {
+  void domainLifecycleSerializationAndPersistenceWorkEndToEnd() throws Exception {
     Item electronics = new Electronics("Sony Alpha A7", "Mirrorless", 15_000_000L, 24);
     Item art = new Art("Tranh Lua", "Tac pham nghe thuat", 3_000_000L, "Hoa si Viet");
     Item vehicle = new Vehicle("VinFast Evo", "Xe may dien", 18_000_000L, 1200);
@@ -497,13 +494,11 @@ class ClientWorkflowTest {
 
     Instant now = Instant.now();
     Auction auction =
-        new Auction(electronics, "seller-1", now.plusSeconds(10), now.plusSeconds(300), true);
+        new Auction(electronics, "seller-1", now.plusSeconds(10), now.plusSeconds(300));
     assertEquals(AuctionStatus.OPEN, auction.getStatus());
-    assertTrue(auction.isAntiSniping());
     assertEquals("seller-1", auction.getSellerId());
 
-    auction.update(art, now.minusSeconds(5), now.plusSeconds(5), false);
-    assertFalse(auction.isAntiSniping());
+    auction.update(art, now.minusSeconds(5), now.plusSeconds(5));
     auction.startNow(now);
     assertEquals(AuctionStatus.RUNNING, auction.getStatus());
 
@@ -515,13 +510,12 @@ class ClientWorkflowTest {
     auction.addObserver(observer);
 
     auction.placeBid("bidder-a", 3_500_000L, now.plusSeconds(1));
-    auction.registerAutoBid("bidder-b", 4_200_000L, 200_000L);
+    auction.placeBid("bidder-b", 3_700_000L, now.plusSeconds(2));
     assertEquals("bidder-b", auction.getLeaderId());
-    assertTrue(auction.getCurrentPrice() >= 3_700_000L);
-    assertTrue(listenerCount.get() >= 2);
-    assertTrue(observerCount.get() >= 2);
+    assertEquals(3_700_000L, auction.getCurrentPrice());
+    assertEquals(2, listenerCount.get());
+    assertEquals(2, observerCount.get());
 
-    auction.removeAutoBid("bidder-b");
     auction.removeListener(listener);
     auction.removeObserver(observer);
 

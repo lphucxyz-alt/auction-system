@@ -80,7 +80,7 @@ class SocketIntegrationTest {
     return p;
   }
 
-  private JsonObject draft(long duration, boolean antiSniping) {
+  private JsonObject draft(long duration) {
     JsonObject p =
         object(
             "name",
@@ -95,13 +95,12 @@ class SocketIntegrationTest {
     p.addProperty("startingPrice", 100);
     p.addProperty("startDelaySeconds", 3600);
     p.addProperty("durationSeconds", duration);
-    p.addProperty("antiSniping", antiSniping);
     return p;
   }
 
-  private String create(Peer seller, long duration, boolean antiSniping) throws Exception {
+  private String create(Peer seller, long duration) throws Exception {
     return seller
-        .ok("CREATE_AUCTION", draft(duration, antiSniping))
+        .ok("CREATE_AUCTION", draft(duration))
         .getAsJsonObject("auction")
         .get("id")
         .getAsString();
@@ -130,7 +129,7 @@ class SocketIntegrationTest {
     final Peer seller = account("seller", "SELLER");
     final Peer one = account("buyer1", "BIDDER");
     final Peer two = account("buyer2", "BIDDER");
-    String auctionId = create(seller, 1, false);
+    String auctionId = create(seller, 1);
     seller.ok("START_AUCTION", id(auctionId));
     one.ok("SUBSCRIBE", id(auctionId));
     two.ok("SUBSCRIBE", id(auctionId));
@@ -180,8 +179,8 @@ class SocketIntegrationTest {
     final Peer other = account("other", "SELLER");
     final Peer buyer = account("buyer", "BIDDER");
     code(seller, "LOGIN", object("username", "seller", "password", "Secret123!"), "CONFLICT");
-    String auctionId = create(seller, 60, false);
-    code(buyer, "CREATE_AUCTION", draft(10, false), "FORBIDDEN");
+    String auctionId = create(seller, 60);
+    code(buyer, "CREATE_AUCTION", draft(10), "FORBIDDEN");
     code(other, "START_AUCTION", id(auctionId), "FORBIDDEN");
     code(other, "DELETE_AUCTION", id(auctionId), "FORBIDDEN");
     code(buyer, "LIST_USERS", new JsonObject(), "FORBIDDEN");
@@ -199,7 +198,7 @@ class SocketIntegrationTest {
     code(buyer, "PLACE_BID", bid, "BAD_REQUEST");
     bid.addProperty("amount", 200);
     buyer.ok("PLACE_BID", bid);
-    JsonObject update = draft(60, false);
+    JsonObject update = draft(60);
     update.addProperty("auctionId", auctionId);
     code(seller, "UPDATE_AUCTION", update, "CONFLICT");
     code(seller, "DELETE_AUCTION", id(auctionId), "CONFLICT");
@@ -219,8 +218,8 @@ class SocketIntegrationTest {
     assertFalse(users.contains("password"));
     assertFalse(users.contains("StrongPass"));
     final Peer seller = account("seller", "SELLER");
-    String auctionId = create(seller, 30, true);
-    JsonObject update = draft(15, false);
+    String auctionId = create(seller, 30);
+    JsonObject update = draft(15);
     update.addProperty("auctionId", auctionId);
     update.addProperty("category", "ART");
     update.addProperty("name", "Painting");
@@ -235,10 +234,10 @@ class SocketIntegrationTest {
   @Test
   void editingDescriptionKeepsOpeningTimeAndEnforcesVersion() throws Exception {
     Peer seller = account("seller", "SELLER");
-    JsonObject original = seller.ok("CREATE_AUCTION", draft(60, false)).getAsJsonObject("auction");
+    JsonObject original = seller.ok("CREATE_AUCTION", draft(60)).getAsJsonObject("auction");
     String auctionId = original.get("id").getAsString();
 
-    JsonObject update = draft(60, false);
+    JsonObject update = draft(60);
     update.addProperty("auctionId", auctionId);
     update.add("version", original.get("version"));
     update.addProperty("description", "Mô tả đã sửa");
@@ -266,7 +265,7 @@ class SocketIntegrationTest {
   @Test
   void simultaneousRealSocketBidsNeverRollback() throws Exception {
     final Peer seller = account("seller", "SELLER");
-    String auctionId = create(seller, 30, false);
+    String auctionId = create(seller, 30);
     seller.ok("START_AUCTION", id(auctionId));
     List<Peer> bidders = new ArrayList<>();
     for (int i = 0; i < 12; i++) {
@@ -326,7 +325,7 @@ class SocketIntegrationTest {
   @Test
   void scheduledStartAndCloseWithoutRequests() throws Exception {
     final Peer seller = account("seller", "SELLER");
-    JsonObject p = draft(1, false);
+    JsonObject p = draft(1);
     p.addProperty("startDelaySeconds", 0);
     String auctionId =
         seller.ok("CREATE_AUCTION", p).getAsJsonObject("auction").get("id").getAsString();
@@ -356,7 +355,7 @@ class SocketIntegrationTest {
   void completeHistoryIsPaginatedAndSnapshotIsBounded() throws Exception {
     final Peer seller = account("seller", "SELLER");
     Peer buyer = account("buyer", "BIDDER");
-    String auctionId = create(seller, 120, false);
+    String auctionId = create(seller, 120);
     seller.ok("START_AUCTION", id(auctionId));
     for (int i = 1; i <= 105; i++) {
       JsonObject bid = id(auctionId);
@@ -390,7 +389,7 @@ class SocketIntegrationTest {
     Files.delete(snapshot);
     Files.createDirectory(snapshot);
     Files.writeString(snapshot.resolve("block-move"), "simulated IO fault");
-    code(seller, "CREATE_AUCTION", draft(60, false), "STORAGE_ERROR");
+    code(seller, "CREATE_AUCTION", draft(60), "STORAGE_ERROR");
     code(seller, "LIST_AUCTIONS", new JsonObject(), "STORAGE_ERROR");
     Files.delete(snapshot.resolve("block-move"));
     Files.delete(snapshot);
@@ -414,7 +413,7 @@ class SocketIntegrationTest {
         (type, auction) -> {
           throw new IllegalStateException("observer failed");
         });
-    String auctionId = create(seller, 60, false);
+    String auctionId = create(seller, 60);
     assertEquals(
         auctionId,
         seller.ok("GET_AUCTION", id(auctionId)).getAsJsonObject("auction").get("id").getAsString());
@@ -424,7 +423,7 @@ class SocketIntegrationTest {
   void cursorPaginationDoesNotSkipLotsWhenEarlierLotIsDeleted() throws Exception {
     Peer seller = account("seller", "SELLER");
     for (int i = 0; i < 55; i++) {
-      create(seller, 60, false);
+      create(seller, 60);
     }
     JsonObject first = seller.ok("LIST_AUCTIONS", new JsonObject());
     var rows = first.getAsJsonArray("auctions");
@@ -448,7 +447,7 @@ class SocketIntegrationTest {
   void slowReaderWithLargeResponsesIsDroppedBeforeTwentyRepliesQueueUp() throws Exception {
     Peer seller = account("seller", "SELLER");
     for (int i = 0; i < 50; i++) {
-      JsonObject lot = draft(60, false);
+      JsonObject lot = draft(60);
       lot.addProperty("category", "ART");
       lot.addProperty("description", "漢".repeat(4000));
       lot.addProperty("extra1", "漢".repeat(4000));
