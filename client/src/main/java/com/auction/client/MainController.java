@@ -29,6 +29,8 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.chart.LineChart;
+import javafx.scene.chart.XYChart;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -39,10 +41,11 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 
-/** Realtime bidding workspace subscribing to server push events without polling. */
 public class MainController {
     private static final DateTimeFormatter TIME_FMT =
             DateTimeFormatter.ofPattern("dd/MM HH:mm:ss").withZone(ZoneId.systemDefault());
+    private static final DateTimeFormatter CHART_TIME_FMT =
+            DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
 
     @FXML private TableView<AuctionViewModel> table;
     @FXML private TableColumn<AuctionViewModel, String> itemNameColumn;
@@ -61,6 +64,7 @@ public class MainController {
     @FXML private Button btnPlaceBid;
     @FXML private Button btnPayWinner;
 
+    @FXML private LineChart<String, Number> priceChart;
     @FXML private TableView<JsonObject> historyTable;
     @FXML private TableColumn<JsonObject, String> colBidUser;
     @FXML private TableColumn<JsonObject, String> colBidAmount;
@@ -75,7 +79,7 @@ public class MainController {
     private String subscribedAuctionId;
     private Timeline countdownTimer;
 
-    /** Binds table columns, registers Socket push listener, and loads live auctions. */
+    /** Binds table columns, chart, Socket push listener, and loads live auctions. */
     @FXML
     public void initialize() {
         itemNameColumn.setCellValueFactory(new PropertyValueFactory<>("itemName"));
@@ -167,7 +171,7 @@ public class MainController {
                     mergeSnapshot(snap);
                     if (MessageType.NEW_BID.equals(msg.getType())) {
                         lblMessage.setText(
-                                "Giá mới cập nhật cho '"
+                                "Giá mới & biểu đồ cập nhật cho '"
                                         + snap.get("name").getAsString()
                                         + "': "
                                         + AuctionViewModel.formatVnd(snap.get("currentPrice").getAsLong()));
@@ -196,7 +200,7 @@ public class MainController {
                 returnToLoginOnSessionLoss(reason);
             }
             default -> {
-                // Other events handled in subsequent iterations.
+                // Unhandled event type ignored safely.
             }
         }
     }
@@ -249,6 +253,7 @@ public class MainController {
             lblDetailLeader.setText("");
             lblCountdown.setText("");
             historyRows.clear();
+            priceChart.getData().clear();
             btnPlaceBid.setDisable(true);
             return;
         }
@@ -279,15 +284,55 @@ public class MainController {
         }
         btnPlaceBid.setDisable(vm.getStatus() != AuctionStatus.RUNNING);
 
-        List<JsonObject> bids = new ArrayList<>();
+        List<JsonObject> chronologicalBids = new ArrayList<>();
         if (raw != null && raw.has("history")) {
             for (JsonElement elem : raw.getAsJsonArray("history")) {
-                bids.add(elem.getAsJsonObject());
+                chronologicalBids.add(elem.getAsJsonObject());
             }
         }
-        Collections.reverse(bids);
-        historyRows.setAll(bids);
+        renderPriceChart(vm, chronologicalBids);
+
+        List<JsonObject> latestFirst = new ArrayList<>(chronologicalBids);
+        Collections.reverse(latestFirst);
+        historyRows.setAll(latestFirst);
         refreshCountdownLabel();
+    }
+
+    /** Builds a chronological XYChart series starting at startingPrice through every accepted bid. */
+    public static XYChart.Series<String, Number> buildPriceSeries(
+            AuctionViewModel vm, List<JsonObject> chronologicalBids) {
+        XYChart.Series<String, Number> series = new XYChart.Series<>();
+        series.getData().add(new XYChart.Data<>("Khởi điểm", vm.getStartingPriceVnd()));
+        int step = 0;
+        for (JsonObject bid : chronologicalBids) {
+            step++;
+            String label = "#" + step + " " + formatChartTime(bid.get("time").getAsString());
+            series.getData().add(new XYChart.Data<>(label, bid.get("amount").getAsLong()));
+        }
+        return series;
+    }
+
+    private void renderPriceChart(AuctionViewModel vm, List<JsonObject> chronologicalBids) {
+        XYChart.Series<String, Number> series = buildPriceSeries(vm, chronologicalBids);
+        priceChart.getData().setAll(List.of(series));
+    }
+
+    /** Returns the number of plotted points on the realtime price curve for automated tests. */
+    public int getPriceChartPointCount() {
+        if (priceChart == null || priceChart.getData().isEmpty()) {
+            return 0;
+        }
+        return priceChart.getData().get(0).getData().size();
+    }
+
+    /** Selects an auction row by ID programmatically (used by UI tests and deep links). */
+    public void selectAuctionById(String auctionId) {
+        for (AuctionViewModel vm : auctionList) {
+            if (auctionId.equals(vm.getId())) {
+                table.getSelectionModel().select(vm);
+                return;
+            }
+        }
     }
 
     private void refreshCountdownLabel() {
@@ -349,6 +394,36 @@ public class MainController {
                                             } else if (!auctionList.isEmpty()) {
                                                 table.getSelectionModel().selectFirst();
                                             }
+                                        }));
+    }
+
+    @FXML
+    void handleLoadFullHistory(ActionEvent event) {
+        AuctionViewModel selected = table.getSelectionModel().getSelectedItem();
+        AuctionConnection conn = ClientSession.connection();
+        if (selected == null || conn == null) {
+            return;
+        }
+        long expectedVersion = selected.getVersion();
+        JsonObject req = new JsonObject();
+        req.addProperty("auctionId", selected.getId());
+        req.addProperty("offset", 0);
+        conn.request(MessageType.GET_HISTORY, req)
+                .whenComplete(
+                        (res, err) ->
+                                Platform.runLater(
+                                        () -> {
+                                            if (err != null || selected.getVersion() != expectedVersion) {
+                                                return;
+                                            }
+                                            List<JsonObject> all = new ArrayList<>();
+                                            for (JsonElement el : res.getAsJsonArray("history")) {
+                                                all.add(el.getAsJsonObject());
+                                            }
+                                            renderPriceChart(selected, all);
+                                            List<JsonObject> reversed = new ArrayList<>(all);
+                                            Collections.reverse(reversed);
+                                            historyRows.setAll(reversed);
                                         }));
     }
 
@@ -441,7 +516,7 @@ public class MainController {
         try {
             Parent root = FXMLLoader.load(getClass().getResource(fxml));
             Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            stage.setScene(new Scene(root, 960, 600));
+            stage.setScene(new Scene(root, 980, 620));
             stage.show();
         } catch (IOException e) {
             UiAlerts.show(Alert.AlertType.ERROR, "Lỗi chuyển màn hình", e.getMessage());
@@ -499,7 +574,16 @@ public class MainController {
             return iso;
         }
     }
+
+    private static String formatChartTime(String iso) {
+        try {
+            return CHART_TIME_FMT.format(Instant.parse(iso));
+        } catch (RuntimeException e) {
+            return iso;
+        }
+    }
 }
+
 
 
 
