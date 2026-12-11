@@ -16,6 +16,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -30,6 +31,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.chart.LineChart;
+import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -40,6 +42,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
+import javafx.util.converter.NumberStringConverter;
 
 /** Realtime bidding workspace with live price curve chart and Socket push updates. */
 public class MainController {
@@ -104,6 +107,11 @@ public class MainController {
     colBidTime.setCellValueFactory(
         c -> new ReadOnlyStringWrapper(formatInstant(c.getValue().get("time").getAsString())));
     historyTable.setItems(historyRows);
+
+    if (priceChart != null && priceChart.getYAxis() instanceof NumberAxis priceAxis) {
+      priceAxis.setTickLabelFormatter(
+          new NumberStringConverter(Locale.forLanguageTag("vi-VN"), "#,##0"));
+    }
 
     renderDetail(null);
     Role role = ClientSession.role();
@@ -188,7 +196,13 @@ public class MainController {
           String deletedId =
               payload.get(payload.has("deletedId") ? "deletedId" : "auctionId").getAsString();
           auctionList.removeIf(vm -> deletedId.equals(vm.getId()));
-          renderDetail(table.getSelectionModel().getSelectedItem());
+          if (deletedId.equals(subscribedAuctionId)) {
+            subscribedAuctionId = null;
+          }
+          AuctionViewModel current = table.getSelectionModel().getSelectedItem();
+          if (current == null || deletedId.equals(current.getId())) {
+            renderDetail(current);
+          }
         }
       }
       case MessageType.KICKED_OUT -> {
@@ -222,7 +236,11 @@ public class MainController {
       }
       return;
     }
-    if (incomingVersion < target.getVersion()) {
+    boolean alreadyLoadedVersion =
+        incomingVersion == target.getVersion()
+            && target.getRawJson() != null
+            && target.getRawJson().has("history");
+    if (incomingVersion < target.getVersion() || alreadyLoadedVersion) {
       return;
     }
     target.applyJson(snapshot);
@@ -421,6 +439,13 @@ public class MainController {
             (res, err) ->
                 Platform.runLater(
                     () -> {
+                      if (conn != ClientSession.connection()) {
+                        return;
+                      }
+                      AuctionViewModel current = table.getSelectionModel().getSelectedItem();
+                      if (current == null || !auctionId.equals(current.getId())) {
+                        return;
+                      }
                       if (err != null) {
                         lblMessage.setText(
                             "Không thể tải lịch sử đầy đủ: " + LoginController.extractMessage(err));
@@ -469,7 +494,12 @@ public class MainController {
             (res, err) ->
                 Platform.runLater(
                     () -> {
-                      btnPlaceBid.setDisable(selected.getStatus() != AuctionStatus.RUNNING);
+                      if (conn != ClientSession.connection()) {
+                        return;
+                      }
+                      AuctionViewModel current = table.getSelectionModel().getSelectedItem();
+                      btnPlaceBid.setDisable(
+                          current == null || current.getStatus() != AuctionStatus.RUNNING);
                       if (err != null) {
                         UiAlerts.show(
                             Alert.AlertType.ERROR,
@@ -477,12 +507,17 @@ public class MainController {
                             LoginController.extractMessage(err));
                         return;
                       }
-                      txtBidAmount.clear();
+                      if (current != null && selected.getId().equals(current.getId())) {
+                        txtBidAmount.clear();
+                      }
                       if (res.has("auction")) {
                         mergeSnapshot(res.getAsJsonObject("auction"));
                       }
                       lblMessage.setText(
-                          "Đặt giá thành công: " + AuctionViewModel.formatVnd(amount));
+                          "Đặt giá thành công cho "
+                              + selected.getItemName()
+                              + ": "
+                              + AuctionViewModel.formatVnd(amount));
                     }));
   }
 
@@ -524,7 +559,7 @@ public class MainController {
     try {
       Parent root = FXMLLoader.load(getClass().getResource(fxml));
       Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-      stage.setScene(new Scene(root, 960, 620));
+      stage.setScene(new Scene(root, 980, 620));
       stage.show();
     } catch (IOException e) {
       UiAlerts.show(Alert.AlertType.ERROR, "Lỗi chuyển màn hình", e.getMessage());
@@ -561,9 +596,14 @@ public class MainController {
       return;
     }
     try {
-      Parent root = FXMLLoader.load(getClass().getResource("login.fxml"));
+      FXMLLoader loader = new FXMLLoader(getClass().getResource("login.fxml"));
+      Parent root = loader.load();
+      LoginController loginController = loader.getController();
+      if (loginController != null) {
+        loginController.showSessionNotice(reason);
+      }
       stage.setScene(new Scene(root, 440, 380));
-      stage.setTitle("Online Auction System - Đăng nhập (" + reason + ")");
+      stage.setTitle("Online Auction System - Đăng nhập");
     } catch (IOException ignored) {
       lblMessage.setText(reason);
     }

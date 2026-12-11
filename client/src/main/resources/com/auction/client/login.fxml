@@ -10,13 +10,14 @@
 <?import javafx.scene.text.Font?>
 
 <VBox alignment="CENTER" spacing="12.0" prefWidth="440.0" prefHeight="380.0"
+      stylesheets="@styles.css" styleClass="login-root"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.auction.client.LoginController">
     <padding>
         <Insets bottom="28.0" left="32.0" right="32.0" top="28.0" />
     </padding>
 
-    <Label text="HỆ THỐNG ĐẤU GIÁ TRỰC TUYẾN">
+    <Label text="HỆ THỐNG ĐẤU GIÁ TRỰC TUYẾN" styleClass="page-title">
         <font>
             <Font name="System Bold" size="18.0" />
         </font>
@@ -32,7 +33,7 @@
     </HBox>
 
     <Button fx:id="btnLogin" text="Đăng nhập" onAction="#handleLogin" prefWidth="300.0"
-            style="-fx-background-color: #2196F3; -fx-text-fill: white; -fx-font-weight: bold;" />
+            styleClass="btn-primary" />
     <Button fx:id="btnRegister" text="Đăng ký tài khoản mới" onAction="#handleRegister" prefWidth="300.0" />
-    <Label fx:id="lblStatus" text="" wrapText="true" style="-fx-text-fill: #d32f2f;" />
+    <Label fx:id="lblStatus" text="" wrapText="true" styleClass="error-label" />
 </VBox>

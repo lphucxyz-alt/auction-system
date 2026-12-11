@@ -13,7 +13,7 @@ public class App extends Application {
     FXMLLoader loader = new FXMLLoader(getClass().getResource("login.fxml"));
     Parent root = loader.load();
     primaryStage.setTitle("Online Auction System - Đăng nhập");
-    primaryStage.setScene(new Scene(root, 400, 320));
+    primaryStage.setScene(new Scene(root, 440, 380));
     primaryStage.show();
   }
 

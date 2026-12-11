@@ -39,12 +39,22 @@ public class LoginController {
     return Integer.getInteger("auction.port", 5000);
   }
 
-  /** Initializes role selector and server endpoint indicator. */
+  /** Initializes role selector, optional preset username, and server endpoint indicator. */
   @FXML
   public void initialize() {
     cbRole.setItems(FXCollections.observableArrayList(Role.BIDDER, Role.SELLER));
     cbRole.getSelectionModel().selectFirst();
     lblServerInfo.setText("Máy chủ Socket: " + host() + ":" + port());
+    String presetUsername = System.getProperty("auction.username", "").trim();
+    if (!presetUsername.isEmpty()) {
+      txtUsername.setText(presetUsername);
+    }
+  }
+
+  void showSessionNotice(String message) {
+    if (message != null && !message.isBlank()) {
+      setStatus(message, true);
+    }
   }
 
   @FXML
@@ -158,7 +168,9 @@ public class LoginController {
     }
     try {
       Parent root = FXMLLoader.load(getClass().getResource(fxml));
-      stage.setScene(new Scene(root, 880, 560));
+      double width = role == Role.BIDDER ? 1040 : 980;
+      double height = role == Role.BIDDER ? 660 : 620;
+      stage.setScene(new Scene(root, width, height));
       stage.setTitle(title);
       stage.show();
     } catch (IOException e) {
