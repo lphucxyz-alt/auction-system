@@ -1,113 +1,107 @@
-
 package com.auction.common.view;
 
 import com.auction.common.model.Art;
 import com.auction.common.model.Electronics;
 import com.auction.common.model.Item;
 import com.auction.common.model.Vehicle;
-
 import java.io.Serializable;
 
+/** Immutable serializable projection of an {@link Item} for safe client transfer. */
 public class ItemView implements Serializable {
 
-    private static final long serialVersionUID = 1L;
+  private static final long serialVersionUID = 1L;
 
-    private final String id;
-    private final String name;
-    private final String description;
-    private final long startingPrice;
-    private final String itemType;
+  private final String id;
+  private final String name;
+  private final String description;
+  private final long startingPrice;
+  private final String itemType;
 
-    // Additional information for each Item subtype
-    private final String artist;
-    private final Integer warrantyMonths;
-    private final Long mileage;
+  // Additional information for each Item subtype
+  private final String artist;
+  private final Integer warrantyMonths;
+  private final Long mileage;
 
-    public ItemView(
-            String id,
-            String name,
-            String description,
-            long startingPrice,
-            String itemType,
-            String artist,
-            Integer warrantyMonths,
-            Long mileage) {
+  /** Creates an immutable item view with optional subtype-specific fields. */
+  public ItemView(
+      String id,
+      String name,
+      String description,
+      long startingPrice,
+      String itemType,
+      String artist,
+      Integer warrantyMonths,
+      Long mileage) {
+    this.id = id;
+    this.name = name;
+    this.description = description;
+    this.startingPrice = startingPrice;
+    this.itemType = itemType;
+    this.artist = artist;
+    this.warrantyMonths = warrantyMonths;
+    this.mileage = mileage;
+  }
 
-        this.id = id;
-        this.name = name;
-        this.description = description;
-        this.startingPrice = startingPrice;
-        this.itemType = itemType;
-        this.artist = artist;
-        this.warrantyMonths = warrantyMonths;
-        this.mileage = mileage;
+  /** Builds an {@link ItemView} snapshot from the given domain {@link Item}. */
+  public static ItemView from(Item item) {
+    if (item == null) {
+      throw new IllegalArgumentException("Item cannot be null");
     }
 
-    public static ItemView from(Item item) {
+    String itemType = item.getClass().getSimpleName();
 
-        if (item == null) {
-            throw new IllegalArgumentException(
-                    "Item cannot be null");
-        }
+    String artist = null;
+    Integer warrantyMonths = null;
+    Long mileage = null;
 
-        String itemType = item.getClass().getSimpleName();
-
-        String artist = null;
-        Integer warrantyMonths = null;
-        Long mileage = null;
-
-        if (item instanceof Art) {
-            artist = ((Art) item).getArtist();
-
-        } else if (item instanceof Electronics) {
-            warrantyMonths =
-                    ((Electronics) item).getWarrantyMonths();
-
-        } else if (item instanceof Vehicle) {
-            mileage = ((Vehicle) item).getMileage();
-        }
-
-        return new ItemView(
-                item.getId(),
-                item.getName(),
-                item.getDescription(),
-                item.getStartingPrice(),
-                itemType,
-                artist,
-                warrantyMonths,
-                mileage
-        );
+    if (item instanceof Art) {
+      artist = ((Art) item).getArtist();
+    } else if (item instanceof Electronics) {
+      warrantyMonths = ((Electronics) item).getWarrantyMonths();
+    } else if (item instanceof Vehicle) {
+      mileage = ((Vehicle) item).getMileage();
     }
 
-    public String getId() {
-        return id;
-    }
+    return new ItemView(
+        item.getId(),
+        item.getName(),
+        item.getDescription(),
+        item.getStartingPrice(),
+        itemType,
+        artist,
+        warrantyMonths,
+        mileage);
+  }
 
-    public String getName() {
-        return name;
-    }
+  public String getId() {
+    return id;
+  }
 
-    public String getDescription() {
-        return description;
-    }
+  public String getName() {
+    return name;
+  }
 
-    public long getStartingPrice() {
-        return startingPrice;
-    }
+  public String getDescription() {
+    return description;
+  }
 
-    public String getItemType() {
-        return itemType;
-    }
+  public long getStartingPrice() {
+    return startingPrice;
+  }
 
-    public String getArtist() {
-        return artist;
-    }
+  public String getItemType() {
+    return itemType;
+  }
 
-    public Integer getWarrantyMonths() {
-        return warrantyMonths;
-    }
+  public String getArtist() {
+    return artist;
+  }
 
-    public Long getMileage() {
-        return mileage;
-    }
+  public Integer getWarrantyMonths() {
+    return warrantyMonths;
+  }
+
+  public Long getMileage() {
+    return mileage;
+  }
 }

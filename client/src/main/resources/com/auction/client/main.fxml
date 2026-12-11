@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
@@ -72,7 +75,21 @@
                     visible="false" managed="false"
                     style="-fx-background-color: #2e7d32; -fx-text-fill: white; -fx-font-weight: bold;" />
 
-            <Label text="Lịch sử đặt giá trực tiếp:" style="-fx-font-weight: bold;" />
+            <Label text="Biểu đồ đường giá trực tiếp (Realtime Price Curve):" styleClass="section-title" />
+            <LineChart fx:id="priceChart" animated="false" createSymbols="true"
+                       legendVisible="false" minHeight="170.0" prefHeight="195.0">
+                <xAxis>
+                    <CategoryAxis label="Thời điểm" />
+                </xAxis>
+                <yAxis>
+                    <NumberAxis label="Giá (VNĐ)" forceZeroInRange="false" />
+                </yAxis>
+            </LineChart>
+            <HBox alignment="CENTER_LEFT" spacing="8.0">
+                <Label text="Lịch sử đặt giá trực tiếp:" styleClass="section-title" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="btnLoadAllHistory" text="Tải toàn bộ lịch sử" onAction="#handleLoadAllHistory" />
+            </HBox>
             <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
                 <columns>
                     <TableColumn fx:id="colBidUser" text="Người đặt" prefWidth="130.0" />

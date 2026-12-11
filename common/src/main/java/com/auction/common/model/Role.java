@@ -1,9 +1,8 @@
-
 package com.auction.common.model;
 
-// 3 vai trò theo đề bài
+/** User roles supported by the auction platform. */
 public enum Role {
-    BIDDER,
-    SELLER,
-    ADMIN
+  BIDDER,
+  SELLER,
+  ADMIN
 }

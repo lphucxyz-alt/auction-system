@@ -74,7 +74,7 @@ online-auction-system-1/
 ├── client/                       # Ứng dụng JavaFX MVC: App, LoginController, MainController,
 │                                 # SellerController, AdminController, AuctionConnection, ClientSession,
 │                                 # AuctionViewModel, UiAlerts, client.protocol & 4 màn hình FXML
-├── integration-tests/            # Kiểm thử tích hợp GUI Headless (Monocle) với Server thật & JaCoCo Aggregate
+├── integration-tests/            # Luồng GUI + Server thật, LineChart realtime và JaCoCo Aggregate
 ├── scripts/                      # build.sh, server.sh, demo-server.sh, client.sh,
 │                                 # check_architecture.py, check_coverage.py, check_independent_builds.sh, smoke.py
 ├── docs/                         # Giao thức Socket (docs/protocol.md), quyết định kỹ thuật (docs/decisions.md)
@@ -94,6 +94,16 @@ flowchart LR
 ![Sơ đồ lớp hệ thống](BDN7.drawio.png)
 
 > Chi tiết giao thức trao đổi xem tại [`docs/protocol.md`](docs/protocol.md); các quyết định thiết kế xem tại [`docs/decisions.md`](docs/decisions.md).
+
+---
+
+### Trải nghiệm đấu giá và biểu đồ giá realtime
+
+Màn hình người mua hiển thị danh sách phiên, giá dẫn đầu, đồng hồ đếm ngược, lịch sử lượt trả giá và biểu đồ đường giá JavaFX. Khi người mua mở một phiên đang chạy, client đăng ký nhận sự kiện qua Socket. Mỗi lượt đặt giá được server chấp nhận sẽ cập nhật giá, lịch sử và biểu đồ trên client đang theo dõi. Nút **Tải toàn bộ lịch sử** ghép các trang lịch sử từ server và dựng lại biểu đồ sau khi mở lại client.
+
+Để giá xuất hiện trên biểu đồ, cần khởi động server, đăng nhập bidder, chọn phiên RUNNING rồi thực hiện ít nhất một lượt đặt giá hợp lệ. Biểu đồ theo dõi một phiên đã chọn. Nếu màn hình chưa có phiên nào, hãy vào bằng màn hình Seller/Admin tạo phiên hoặc dùng tài khoản demo, rồi đăng xuất và đăng nhập lại bằng bidder.
+
+> Auto-Bidding và Anti-sniping không nằm trong bản triển khai hiện tại. Biểu đồ realtime là tính năng nâng cao đã tích hợp.
 
 ---
 
@@ -228,7 +238,7 @@ bash scripts/check_independent_builds.sh  # Kiểm tra build & verify độc l�
 python3 scripts/smoke.py                  # Kiểm thử E2E bằng Fat JAR thật, 5 client & restart bền vững
 ```
 
-**Kết quả đo kiểm thực tế trên JDK 21 & Maven 3.8.7:**
+**Kết quả đo kiểm của commit trước khi hoàn thiện lần này trên JDK 21 và Maven 3.8.7:**
 | Module | Lượt test PASS | Fail / Error / Skip | Độ phủ dòng (JaCoCo Aggregate) |
 |---|---:|---|---:|
 | `common` | 171 *(gồm `@RepeatedTest(100)` & 100 luồng cạnh tranh)* | 0 / 0 / 0 | 525 / 570 (**92.1%**) |

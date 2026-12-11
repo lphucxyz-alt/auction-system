@@ -1,8 +1,8 @@
 package com.auction.common.exception;
 
-// Lỗi khi đăng nhập sai tài khoản/mật khẩu
+/** Thrown when user authentication fails due to invalid credentials. */
 public class AuthenticationException extends RuntimeException {
-    public AuthenticationException(String message) {
-        super(message);
-    }
+  public AuthenticationException(String message) {
+    super(message);
+  }
 }
