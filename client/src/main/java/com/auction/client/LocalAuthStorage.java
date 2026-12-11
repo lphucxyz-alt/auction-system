@@ -7,8 +7,15 @@ import com.auction.common.util.PasswordHasher;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-
+/** In-memory storage for offline test user accounts. */
 public final class LocalAuthStorage {
+  /**
+   * Immutable user credential record.
+   *
+   * @param username account username
+   * @param passwordHash hashed password string
+   * @param role assigned user role
+   */
   public record StoredAccount(String username, String passwordHash, Role role) {}
 
   private static final Map<String, StoredAccount> ACCOUNTS = new ConcurrentHashMap<>();

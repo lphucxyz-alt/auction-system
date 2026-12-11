@@ -8,9 +8,16 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
+/** Simple console client for testing echo messages against a local server. */
 public final class EchoClient {
   private EchoClient() {}
 
+  /**
+   * Starts the interactive console echo client loop.
+   *
+   * @param args command-line arguments
+   * @throws IOException if a socket or I/O error occurs
+   */
   public static void main(String[] args) throws IOException {
     try (Socket socket = new Socket("localhost", 5000);
          BufferedReader in =
