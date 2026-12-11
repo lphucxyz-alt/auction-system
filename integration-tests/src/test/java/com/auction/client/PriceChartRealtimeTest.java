@@ -1,10 +1,17 @@
 package com.auction.client;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.auction.client.protocol.MessageType;
-import com.auction.server.network.AuctionServer;
-import com.auction.server.dao.FileStore;
 import com.auction.server.AuctionApplication;
+import com.auction.server.dao.FileStore;
+import com.auction.server.network.AuctionServer;
 import com.google.gson.JsonObject;
+import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -13,14 +20,6 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-
-import java.nio.file.Path;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PriceChartRealtimeTest {
   @TempDir
@@ -45,7 +44,6 @@ class PriceChartRealtimeTest {
       try (AuctionServer server = new AuctionServer(app, "127.0.0.1", 0)) {
         server.start();
         AuctionConnection seller = login(server.getPort(), "seller", "DemoSeller123!");
-        AuctionConnection bidder2 = login(server.getPort(), "bidder2", "DemoBidder123!");
 
         // Seller creates a fresh RUNNING auction with 0 bids initially (1 point: "Khởi điểm")
         JsonObject createReq = new JsonObject();
@@ -71,6 +69,7 @@ class PriceChartRealtimeTest {
         runOnFx(() -> controller.selectAuctionById(auctionId));
         Thread.sleep(200);
         assertEquals(1, controller.getPriceChartPointCount());
+        AuctionConnection bidder2 = login(server.getPort(), "bidder2", "DemoBidder123!");
 
         // Bidder2 places 2 consecutive bids from a separate socket -> Bidder1's LineChart updates!
         JsonObject bid1 = new JsonObject();
