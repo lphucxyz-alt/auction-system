@@ -12,39 +12,40 @@
 <?import javafx.scene.text.Font?>
 
 <VBox spacing="10.0" prefWidth="960.0" prefHeight="620.0"
+      stylesheets="@styles.css" styleClass="app-root"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.auction.client.AdminController">
   <padding>
     <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
   </padding>
 
-  <HBox alignment="CENTER_LEFT" spacing="10.0">
-    <Label text="BẢNG ĐIỀU KHIỂN QUẢN TRỊ (ADMIN)">
+  <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="header-bar">
+    <Label text="BẢNG ĐIỀU KHIỂN QUẢN TRỊ (ADMIN)" styleClass="page-title">
       <font>
         <Font name="System Bold" size="18.0" />
       </font>
     </Label>
     <Region HBox.hgrow="ALWAYS" />
     <Label fx:id="lblAdminStatus" text="Vai trò: Quản trị viên hệ thống"
-           style="-fx-text-fill: #1976D2; -fx-font-weight: bold;" />
+           styleClass="user-badge" />
     <Button fx:id="btnOpenMain" text="Sàn đấu giá" onAction="#handleOpenMain" />
     <Button fx:id="btnBack" text="Đăng xuất / Quay lại" onAction="#handleBack" />
   </HBox>
 
   <TabPane fx:id="adminTabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
     <Tab text="Quản lý phiên đấu giá">
-      <VBox spacing="8.0">
+      <VBox spacing="8.0" styleClass="card-pane">
         <padding>
           <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
         </padding>
         <HBox spacing="8.0" alignment="CENTER_LEFT">
-          <Label text="Tất cả phiên đấu giá trên hệ thống" style="-fx-font-weight: bold;" />
+          <Label text="Tất cả phiên đấu giá trên hệ thống" styleClass="section-title" />
           <Region HBox.hgrow="ALWAYS" />
           <Button fx:id="btnRefresh" text="Làm mới" onAction="#handleRefresh" />
           <Button fx:id="btnCancelAuction" text="Hủy phiên" onAction="#handleCancelAuction"
-                  style="-fx-background-color: #ef6c00; -fx-text-fill: white;" />
+                  styleClass="btn-warning" />
           <Button fx:id="btnDeleteAuction" text="Xóa phiên" onAction="#handleDeleteAuction"
-                  style="-fx-background-color: #d32f2f; -fx-text-fill: white;" />
+                  styleClass="btn-danger" />
         </HBox>
 
         <TableView fx:id="adminTable" VBox.vgrow="ALWAYS">
@@ -61,12 +62,12 @@
     </Tab>
 
     <Tab text="Danh sách tài khoản">
-      <VBox spacing="8.0">
+      <VBox spacing="8.0" styleClass="card-pane">
         <padding>
           <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
         </padding>
         <HBox spacing="8.0" alignment="CENTER_LEFT">
-          <Label fx:id="lblUserCount" text="Tổng số tài khoản: 0" style="-fx-font-weight: bold;" />
+          <Label fx:id="lblUserCount" text="Tổng số tài khoản: 0" styleClass="section-title" />
           <Region HBox.hgrow="ALWAYS" />
           <Button fx:id="btnRefreshUsers" text="Làm mới tài khoản" onAction="#handleRefreshUsers" />
         </HBox>
@@ -83,5 +84,5 @@
   </TabPane>
 
   <Label fx:id="lblStatus" text="Sẵn sàng quản trị hệ thống qua Socket."
-         wrapText="true" style="-fx-text-fill: #555555;" />
+         wrapText="true" styleClass="status-bar" maxWidth="Infinity" />
 </VBox>
