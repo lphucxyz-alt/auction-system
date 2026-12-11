@@ -105,6 +105,7 @@ public class MainController {
         c -> new ReadOnlyStringWrapper(formatInstant(c.getValue().get("time").getAsString())));
     historyTable.setItems(historyRows);
 
+    renderDetail(null);
     Role role = ClientSession.role();
     lblUserBadge.setText(ClientSession.username() + " [" + role + "]");
     if (role == Role.SELLER || role == Role.ADMIN) {
@@ -131,8 +132,7 @@ public class MainController {
     }
 
     countdownTimer =
-        new Timeline(
-            new KeyFrame(javafx.util.Duration.seconds(1), e -> refreshCountdownLabel()));
+        new Timeline(new KeyFrame(javafx.util.Duration.seconds(1), e -> refreshCountdownLabel()));
     countdownTimer.setCycleCount(Animation.INDEFINITE);
     countdownTimer.play();
   }
@@ -163,9 +163,7 @@ public class MainController {
   private void handleServerEvent(Message msg) {
     JsonObject payload = msg.getPayload();
     switch (msg.getType()) {
-      case MessageType.NEW_BID,
-          MessageType.AUCTION_UPDATED,
-          MessageType.AUCTION_FINISHED -> {
+      case MessageType.NEW_BID, MessageType.AUCTION_UPDATED, MessageType.AUCTION_FINISHED -> {
         if (payload.has("auction")) {
           JsonObject snap = payload.getAsJsonObject("auction");
           mergeSnapshot(snap);
@@ -186,8 +184,9 @@ public class MainController {
         }
       }
       case MessageType.AUCTION_DELETED -> {
-        if (payload.has("deletedId")) {
-          String deletedId = payload.get("deletedId").getAsString();
+        if (payload.has("deletedId") || payload.has("auctionId")) {
+          String deletedId =
+              payload.get(payload.has("deletedId") ? "deletedId" : "auctionId").getAsString();
           auctionList.removeIf(vm -> deletedId.equals(vm.getId()));
           renderDetail(table.getSelectionModel().getSelectedItem());
         }
@@ -347,30 +346,47 @@ public class MainController {
     if (conn == null) {
       return;
     }
-    conn.request(MessageType.LIST_AUCTIONS, new JsonObject())
+    loadPage(conn, new JsonObject(), new ArrayList<>(), ++loadGeneration);
+  }
+
+  private int loadGeneration;
+
+  private void loadPage(
+      AuctionConnection conn, JsonObject request, List<AuctionViewModel> rows, int generation) {
+    conn.request(MessageType.LIST_AUCTIONS, request)
         .whenComplete(
             (res, error) ->
                 Platform.runLater(
                     () -> {
+                      if (generation != loadGeneration || conn != ClientSession.connection()) {
+                        return;
+                      }
                       if (error != null) {
                         lblMessage.setText(
                             "Lỗi tải danh sách: " + LoginController.extractMessage(error));
                         return;
                       }
-                      String keepId =
+                      final String keepId =
                           table.getSelectionModel().getSelectedItem() != null
                               ? table.getSelectionModel().getSelectedItem().getId()
                               : null;
                       JsonArray array = res.getAsJsonArray("auctions");
-                      auctionList.clear();
-                      AuctionViewModel toSelect = null;
                       for (JsonElement elem : array) {
-                        AuctionViewModel vm = AuctionViewModel.fromJson(elem.getAsJsonObject());
-                        auctionList.add(vm);
-                        if (keepId != null && keepId.equals(vm.getId())) {
-                          toSelect = vm;
-                        }
+                        rows.add(AuctionViewModel.fromJson(elem.getAsJsonObject()));
                       }
+                      JsonElement next = res.get("nextAfterId");
+                      if (next != null && !next.isJsonNull()) {
+                        JsonObject page = new JsonObject();
+                        page.add("afterId", next);
+                        loadPage(conn, page, rows, generation);
+                        return;
+                      }
+                      auctionList.setAll(rows);
+                      AuctionViewModel toSelect =
+                          rows.stream()
+                              .filter(vm -> vm.getId().equals(keepId))
+                              .findFirst()
+                              .orElse(null);
                       if (toSelect != null) {
                         table.getSelectionModel().select(toSelect);
                       } else if (!auctionList.isEmpty()) {
@@ -428,8 +444,7 @@ public class MainController {
   private void handlePlaceBid(ActionEvent event) {
     AuctionViewModel selected = table.getSelectionModel().getSelectedItem();
     if (selected == null) {
-      UiAlerts.show(
-          Alert.AlertType.WARNING, "Chưa chọn phiên", "Vui lòng chọn một phiên đấu giá!");
+      UiAlerts.show(Alert.AlertType.WARNING, "Chưa chọn phiên", "Vui lòng chọn một phiên đấu giá!");
       return;
     }
     long amount;

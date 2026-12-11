@@ -54,8 +54,7 @@ class ClientConnectionTest {
       peer.setDaemon(true);
       peer.start();
 
-      try (AuctionConnection conn =
-          new AuctionConnection("127.0.0.1", fakeServer.getLocalPort())) {
+      try (AuctionConnection conn = new AuctionConnection("127.0.0.1", fakeServer.getLocalPort())) {
         CompletableFuture<JsonObject> f1 = conn.request(MessageType.PLACE_BID, new JsonObject());
         CompletableFuture<JsonObject> f2 =
             conn.request(MessageType.LIST_AUCTIONS, new JsonObject());

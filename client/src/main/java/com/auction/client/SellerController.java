@@ -277,8 +277,8 @@ public class SellerController {
                     () -> {
                       setBusy(false);
                       if (err != null) {
-                        setStatus("Tạo phiên thất bại: " + LoginController.extractMessage(err),
-                            true);
+                        setStatus(
+                            "Tạo phiên thất bại: " + LoginController.extractMessage(err), true);
                         return;
                       }
                       if (res != null && res.has("auction")) {
@@ -405,8 +405,8 @@ public class SellerController {
                     () -> {
                       setBusy(false);
                       if (err != null) {
-                        setStatus("Hủy phiên thất bại: " + LoginController.extractMessage(err),
-                            true);
+                        setStatus(
+                            "Hủy phiên thất bại: " + LoginController.extractMessage(err), true);
                         return;
                       }
                       if (res != null && res.has("auction")) {
@@ -446,8 +446,8 @@ public class SellerController {
                     () -> {
                       setBusy(false);
                       if (err != null) {
-                        setStatus("Xóa phiên thất bại: " + LoginController.extractMessage(err),
-                            true);
+                        setStatus(
+                            "Xóa phiên thất bại: " + LoginController.extractMessage(err), true);
                         return;
                       }
                       sellerItems.removeIf(vm -> targetId.equals(vm.getId()));
@@ -473,6 +473,10 @@ public class SellerController {
 
   @FXML
   private void handleBackToMain(ActionEvent event) {
+    if (!ClientSession.isConnected()) {
+      handleLogout(event);
+      return;
+    }
     try {
       Parent root = FXMLLoader.load(getClass().getResource("main.fxml"));
       Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
@@ -516,10 +520,7 @@ public class SellerController {
   }
 
   private void loadAuctionPage(
-      AuctionConnection conn,
-      String afterId,
-      List<AuctionViewModel> accumulator,
-      String keepId) {
+      AuctionConnection conn, String afterId, List<AuctionViewModel> accumulator, String keepId) {
     JsonObject payload = new JsonObject();
     if (afterId != null && !afterId.isEmpty()) {
       payload.addProperty("afterId", afterId);
@@ -596,10 +597,7 @@ public class SellerController {
         disconnected = true;
         String reason = readString(payload, "message");
         setStatus(
-            reason.isEmpty()
-                ? "Phiên đăng nhập đã bị thay thế từ thiết bị khác."
-                : reason,
-            true);
+            reason.isEmpty() ? "Phiên đăng nhập đã bị thay thế từ thiết bị khác." : reason, true);
         updateActionButtons();
       }
       default -> {
@@ -746,11 +744,13 @@ public class SellerController {
   static boolean hasBids(AuctionViewModel vm) {
     JsonObject raw = vm.getRawJson();
     if (raw != null) {
-      if (raw.has("historyCount") && !raw.get("historyCount").isJsonNull()
+      if (raw.has("historyCount")
+          && !raw.get("historyCount").isJsonNull()
           && raw.get("historyCount").getAsInt() > 0) {
         return true;
       }
-      if (raw.has("history") && raw.get("history").isJsonArray()
+      if (raw.has("history")
+          && raw.get("history").isJsonArray()
           && !raw.getAsJsonArray("history").isEmpty()) {
         return true;
       }

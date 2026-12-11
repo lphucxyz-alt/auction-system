@@ -50,6 +50,13 @@ class PriceChartRealtimeTest {
     assertTrue(latch.await(WAIT_SECONDS, TimeUnit.SECONDS));
   }
 
+  @Test
+  void offlineAccountCanLogInAfterRegistration() {
+    LocalAuthStorage.register("user_offline_demo", "Offline123!");
+    assertEquals(
+        "user_offline_demo", LocalAuthStorage.login("user_offline_demo", "Offline123!").username());
+  }
+
   @AfterEach
   void cleanup() {
     ClientSession.close();

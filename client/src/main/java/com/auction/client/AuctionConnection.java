@@ -74,8 +74,7 @@ public final class AuctionConnection implements AutoCloseable {
       socket.setTcpNoDelay(true);
       output =
           new BufferedWriter(
-              new OutputStreamWriter(
-                  socket.getOutputStream(), StandardCharsets.UTF_8));
+              new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
       Thread receiver = new Thread(this::readLoop, "auction-receiver");
       receiver.setDaemon(true);
       receiver.start();
@@ -118,8 +117,7 @@ public final class AuctionConnection implements AutoCloseable {
                 CompletableFuture<JsonObject> expired = pending.remove(id);
                 if (expired != null) {
                   TimeoutException failure =
-                      new TimeoutException(
-                          "Máy chủ không phản hồi đúng hạn; vui lòng kết nối lại");
+                      new TimeoutException("Máy chủ không phản hồi đúng hạn; vui lòng kết nối lại");
                   expired.completeExceptionally(failure);
                   terminate(failure, true);
                 }

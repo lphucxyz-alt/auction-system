@@ -14,31 +14,30 @@
 <?import javafx.scene.text.Font?>
 
 <VBox spacing="10.0" prefWidth="960.0" prefHeight="620.0"
-      stylesheets="@styles.css" styleClass="app-root"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.auction.client.SellerController">
   <padding>
     <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
   </padding>
 
-  <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="header-bar">
-    <Label text="QUẢN LÝ SẢN PHẨM ĐẤU GIÁ (SELLER)" styleClass="page-title">
+  <HBox alignment="CENTER_LEFT" spacing="10.0">
+    <Label text="QUẢN LÝ SẢN PHẨM ĐẤU GIÁ (SELLER)">
       <font>
         <Font name="System Bold" size="18.0" />
       </font>
     </Label>
     <Region HBox.hgrow="ALWAYS" />
-    <Label fx:id="lblUserBadge" text="" styleClass="user-badge" />
+    <Label fx:id="lblUserBadge" text="" style="-fx-text-fill: #1976D2; -fx-font-weight: bold;" />
     <Button fx:id="btnBackToMain" text="Quay lại danh sách đấu giá" onAction="#handleBackToMain" />
     <Button fx:id="btnLogout" text="Đăng xuất" onAction="#handleLogout" />
   </HBox>
 
   <SplitPane dividerPositions="0.45" VBox.vgrow="ALWAYS">
-    <VBox spacing="8.0" styleClass="card-pane">
+    <VBox spacing="8.0">
       <padding>
         <Insets bottom="10.0" left="10.0" right="12.0" top="10.0" />
       </padding>
-      <Label text="THÔNG TIN PHIÊN ĐẤU GIÁ" styleClass="section-title" />
+      <Label text="THÔNG TIN PHIÊN ĐẤU GIÁ" style="-fx-font-weight: bold; -fx-text-fill: #333333;" />
 
       <Label text="Tên sản phẩm" />
       <TextField fx:id="txtItemName" promptText="Tên sản phẩm (tối đa 120 ký tự)" />
@@ -54,14 +53,14 @@
       </HBox>
 
       <Label text="Thuộc tính riêng (Điện tử: hãng/bảo hành • Tranh: tác giả/năm • Xe: hãng/km)"
-             wrapText="true" styleClass="muted-label" />
+             wrapText="true" style="-fx-text-fill: #666666; -fx-font-size: 11px;" />
       <HBox spacing="8.0">
         <TextField fx:id="txtExtra1" promptText="Hãng sản xuất" HBox.hgrow="ALWAYS" />
         <TextField fx:id="txtExtra2" promptText="Số tháng bảo hành" prefWidth="150.0" />
       </HBox>
 
       <Label text="Lịch đấu giá (Server tự mở hoặc bấm Bắt đầu ngay)"
-             styleClass="muted-label" />
+             style="-fx-text-fill: #666666; -fx-font-size: 11px;" />
       <HBox spacing="8.0">
         <VBox spacing="4.0" HBox.hgrow="ALWAYS">
           <Label text="Mở sau (giây)" />
@@ -75,27 +74,27 @@
 
       <HBox spacing="8.0" alignment="CENTER_LEFT">
         <Button fx:id="btnCreate" text="Thêm sản phẩm" onAction="#handleCreateAuction"
-                styleClass="btn-success" />
+                style="-fx-background-color: #2e7d32; -fx-text-fill: white; -fx-font-weight: bold;" />
         <Button fx:id="btnUpdate" text="Lưu sửa nháp" onAction="#handleUpdateAuction"
-                styleClass="btn-primary" />
+                style="-fx-background-color: #1976d2; -fx-text-fill: white;" />
         <Button fx:id="btnClear" text="Xóa form" onAction="#handleClearForm" />
       </HBox>
     </VBox>
 
-    <VBox spacing="8.0" styleClass="card-pane">
+    <VBox spacing="8.0">
       <padding>
         <Insets bottom="10.0" left="12.0" right="10.0" top="10.0" />
       </padding>
       <HBox spacing="8.0" alignment="CENTER_LEFT">
-        <Label text="Danh sách phiên của tôi" styleClass="section-title" />
+        <Label text="Danh sách phiên của tôi" style="-fx-font-weight: bold;" />
         <Region HBox.hgrow="ALWAYS" />
         <Button fx:id="btnRefresh" text="Làm mới" onAction="#handleRefresh" />
         <Button fx:id="btnStart" text="Bắt đầu ngay" onAction="#handleStartAuction"
-                styleClass="btn-info" />
+                style="-fx-background-color: #0288d1; -fx-text-fill: white;" />
         <Button fx:id="btnCancel" text="Hủy phiên" onAction="#handleCancelAuction"
-                styleClass="btn-warning" />
+                style="-fx-background-color: #ef6c00; -fx-text-fill: white;" />
         <Button fx:id="btnDelete" text="Xóa phiên" onAction="#handleRemoveItem"
-                styleClass="btn-danger" />
+                style="-fx-background-color: #d32f2f; -fx-text-fill: white;" />
       </HBox>
 
       <TableView fx:id="sellerTable" VBox.vgrow="ALWAYS">
@@ -110,5 +109,5 @@
   </SplitPane>
 
   <Label fx:id="lblStatus" text="Sẵn sàng quản lý phiên đấu giá qua Socket."
-         wrapText="true" styleClass="status-bar" maxWidth="Infinity" />
+         wrapText="true" style="-fx-text-fill: #555555;" />
 </VBox>

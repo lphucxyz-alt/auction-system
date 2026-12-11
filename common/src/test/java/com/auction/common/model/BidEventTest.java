@@ -32,8 +32,7 @@ class BidEventTest {
   void legacyConstructorDefaultsVersionToZero() {
     Item item = new Electronics("Laptop", "Gaming laptop", 1000L, 12);
     Auction auction =
-        new Auction(
-            item, LocalDateTime.now().minusMinutes(1), LocalDateTime.now().plusMinutes(10));
+        new Auction(item, LocalDateTime.now().minusMinutes(1), LocalDateTime.now().plusMinutes(10));
     Bidder bidder = new Bidder("buyer", "buyer@example.com", "password");
 
     BidEvent event = new BidEvent(auction, bidder, 1200L, 1000L, LocalDateTime.now());
@@ -45,18 +44,15 @@ class BidEventTest {
   void constructorRejectsNullReferences() {
     Item item = new Electronics("Laptop", "Gaming laptop", 1000L, 12);
     Auction auction =
-        new Auction(
-            item, LocalDateTime.now().minusMinutes(1), LocalDateTime.now().plusMinutes(10));
+        new Auction(item, LocalDateTime.now().minusMinutes(1), LocalDateTime.now().plusMinutes(10));
     Bidder bidder = new Bidder("buyer", "buyer@example.com", "password");
     LocalDateTime now = LocalDateTime.now();
 
     assertThrows(
-        IllegalArgumentException.class,
-        () -> new BidEvent(null, bidder, 1200L, 1000L, now, 1L));
+        IllegalArgumentException.class, () -> new BidEvent(null, bidder, 1200L, 1000L, now, 1L));
 
     assertThrows(
-        IllegalArgumentException.class,
-        () -> new BidEvent(auction, null, 1200L, 1000L, now, 1L));
+        IllegalArgumentException.class, () -> new BidEvent(auction, null, 1200L, 1000L, now, 1L));
 
     assertThrows(
         IllegalArgumentException.class,
@@ -67,8 +63,7 @@ class BidEventTest {
   void constructorRejectsNegativePrices() {
     Item item = new Electronics("Laptop", "Gaming laptop", 1000L, 12);
     Auction auction =
-        new Auction(
-            item, LocalDateTime.now().minusMinutes(1), LocalDateTime.now().plusMinutes(10));
+        new Auction(item, LocalDateTime.now().minusMinutes(1), LocalDateTime.now().plusMinutes(10));
     Bidder bidder = new Bidder("buyer", "buyer@example.com", "password");
     LocalDateTime now = LocalDateTime.now();
 

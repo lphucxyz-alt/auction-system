@@ -139,19 +139,23 @@ public class LoginController {
   }
 
   private void navigateByRole(Stage stage, Role role) {
-    String fxml = switch (role) {
-      case SELLER -> "seller.fxml";
-      case ADMIN -> "admin.fxml";
-      case BIDDER -> "main.fxml";
-    };
-    String title = switch (role) {
-      case SELLER ->
-          "Online Auction System - Quản lý sản phẩm (" + ClientSession.username() + ")";
-      case ADMIN ->
-          "Online Auction System - Bảng điều khiển Admin (" + ClientSession.username() + ")";
-      case BIDDER ->
-          "Online Auction System - Sàn đấu giá (" + ClientSession.username() + ")";
-    };
+    String fxml;
+    String title;
+    switch (role) {
+      case SELLER:
+        fxml = "seller.fxml";
+        title = "Online Auction System - Quản lý sản phẩm (" + ClientSession.username() + ")";
+        break;
+      case ADMIN:
+        fxml = "admin.fxml";
+        title = "Online Auction System - Bảng điều khiển Admin (" + ClientSession.username() + ")";
+        break;
+      case BIDDER:
+      default:
+        fxml = "main.fxml";
+        title = "Online Auction System - Sàn đấu giá (" + ClientSession.username() + ")";
+        break;
+    }
     try {
       Parent root = FXMLLoader.load(getClass().getResource(fxml));
       stage.setScene(new Scene(root, 880, 560));

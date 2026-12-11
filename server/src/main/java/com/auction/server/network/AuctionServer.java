@@ -251,6 +251,14 @@ public final class AuctionServer implements AutoCloseable {
       }
     }
 
+    private void setReadTimeout(int millis) {
+      try {
+        socket.setSoTimeout(millis);
+      } catch (java.net.SocketException ex) {
+        throw new IllegalStateException("Kết nối đã đóng", ex);
+      }
+    }
+
     JsonObject dispatch(Message request) {
       String type = request.getType();
       JsonObject p = request.getPayload();
@@ -275,12 +283,14 @@ public final class AuctionServer implements AutoCloseable {
               other.kick("Tài khoản vừa được đăng nhập từ một thiết bị/terminal khác.");
             }
           }
+          setReadTimeout(0);
           user = authenticated;
           JsonObject out = new JsonObject();
           out.add("user", AuctionApplication.userView(user));
           yield out;
         }
         case MessageType.LOGOUT -> {
+          setReadTimeout(SOCKET_TIMEOUT_MILLIS);
           user = null;
           subscriptions.clear();
           yield new JsonObject();

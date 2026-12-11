@@ -1,0 +1,54 @@
+package com.auction.client;
+
+import com.auction.common.exception.AuthenticationException;
+import com.auction.common.exception.InvalidArgumentException;
+import com.auction.common.model.Role;
+import com.auction.common.util.PasswordHasher;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** In-memory account store used by local client tests. */
+public class LocalAuthStorage {
+  /** Account data for the local store. */
+  public record StoredAccount(String username, String passwordHash, Role role) {}
+
+  private static final Map<String, StoredAccount> ACCOUNTS = new ConcurrentHashMap<>();
+
+  static {
+    ACCOUNTS.put("seller", new StoredAccount("seller", PasswordHasher.hash("123456"), Role.SELLER));
+    ACCOUNTS.put("alice", new StoredAccount("alice", PasswordHasher.hash("123456"), Role.BIDDER));
+    ACCOUNTS.put("admin", new StoredAccount("admin", PasswordHasher.hash("123456"), Role.ADMIN));
+  }
+
+  /** Registers a local bidder. */
+  public static void register(String username, String password) {
+    if (username == null || username.trim().isEmpty()) {
+      throw new InvalidArgumentException("Tên đăng nhập không được để trống!");
+    }
+    if (password == null || password.length() < 6) {
+      throw new InvalidArgumentException("Mật khẩu phải từ 6 ký tự trở lên!");
+    }
+
+    String key = username.trim().toLowerCase();
+    if (ACCOUNTS.containsKey(key)) {
+      throw new InvalidArgumentException("Tài khoản '" + username + "' đã tồn tại!");
+    }
+
+    ACCOUNTS.put(
+        key, new StoredAccount(username.trim(), PasswordHasher.hash(password), Role.BIDDER));
+  }
+
+  /** Authenticates a local account. */
+  public static StoredAccount login(String username, String password) {
+    if (username == null || password == null || username.trim().isEmpty() || password.isEmpty()) {
+      throw new AuthenticationException("Vui lòng nhập đầy đủ tài khoản và mật khẩu!");
+    }
+
+    StoredAccount acc = ACCOUNTS.get(username.trim().toLowerCase());
+    if (acc == null || !PasswordHasher.verify(password, acc.passwordHash())) {
+      throw new AuthenticationException("Sai tài khoản hoặc mật khẩu!");
+    }
+
+    return acc;
+  }
+}

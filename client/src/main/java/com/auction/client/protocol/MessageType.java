@@ -7,9 +7,9 @@ public final class MessageType {
   public static final String REGISTER = "REGISTER";
   public static final String LOGIN = "LOGIN";
   public static final String LOGOUT = "LOGOUT";
+  public static final String GET_HISTORY = "GET_HISTORY";
   public static final String LIST_AUCTIONS = "LIST_AUCTIONS";
   public static final String GET_AUCTION = "GET_AUCTION";
-  public static final String GET_HISTORY = "GET_HISTORY";
   public static final String SUBSCRIBE = "SUBSCRIBE";
   public static final String UNSUBSCRIBE = "UNSUBSCRIBE";
   public static final String CREATE_AUCTION = "CREATE_AUCTION";

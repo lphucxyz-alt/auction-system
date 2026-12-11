@@ -38,9 +38,9 @@ class ClientProtocolAndSessionTest {
 
   @Test
   void jsonLinesReadsLinesAndHandlesErrors() throws Exception {
-    byte[] cleanBytes =
-        "{\"type\":\"PING\"}\n{\"type\":\"PONG\"}\n".getBytes(StandardCharsets.UTF_8);
-    ByteArrayInputStream cleanInput = new ByteArrayInputStream(cleanBytes);
+    ByteArrayInputStream cleanInput =
+        new ByteArrayInputStream(
+            "{\"type\":\"PING\"}\n{\"type\":\"PONG\"}\n".getBytes(StandardCharsets.UTF_8));
     assertEquals("{\"type\":\"PING\"}", JsonLines.read(cleanInput));
     assertEquals("{\"type\":\"PONG\"}", JsonLines.read(cleanInput));
     assertNull(JsonLines.read(cleanInput));
@@ -104,8 +104,7 @@ class ClientProtocolAndSessionTest {
 
   @Test
   void auctionConnectionHandlesRequestsEventsAndErrors() throws Exception {
-    assertThrows(
-        IllegalArgumentException.class, () -> new AuctionConnection("127.0.0.1", 1, 0));
+    assertThrows(IllegalArgumentException.class, () -> new AuctionConnection("127.0.0.1", 1, 0));
 
     try (ServerSocket serverSocket = new ServerSocket(0)) {
       AtomicReference<String> receivedRequestId = new AtomicReference<>();
@@ -134,8 +133,7 @@ class ClientProtocolAndSessionTest {
 
                     JsonObject resPayload = new JsonObject();
                     resPayload.addProperty("ok", true);
-                    writer.write(
-                        new Message("RESULT", reqMsg.getRequestId(), resPayload).toJson());
+                    writer.write(new Message("RESULT", reqMsg.getRequestId(), resPayload).toJson());
                     writer.newLine();
                     writer.flush();
                   }
@@ -164,8 +162,7 @@ class ClientProtocolAndSessionTest {
         conn.close();
         assertTrue(conn.isClosed());
         assertThrows(
-            ExecutionException.class,
-            () -> conn.request("PING", payload).get(1, TimeUnit.SECONDS));
+            ExecutionException.class, () -> conn.request("PING", payload).get(1, TimeUnit.SECONDS));
       }
       serverThread.join(1000);
     }

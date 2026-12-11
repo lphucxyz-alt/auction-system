@@ -1,258 +1,76 @@
-# Online Auction System — Hệ thống Đấu giá Trực tuyến
+# Online Auction System — Hệ thống đấu giá trực tuyến
 
-Bài tập lớn môn **Lập trình nâng cao (`UET.CS2043`)** — Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội (UET – VNU).
+Bài tập lớn Lập trình nâng cao, **Nhóm 7** · Lớp **2627I UET.CS2043 4** · Trường Đại học Công nghệ, ĐHQGHN. Giảng viên hướng dẫn **Nguyễn Vũ Bình Dương**.
 
-- **Lớp học phần:** `2627I UET.CS2043 4`
-- **Nhóm thực hiện:** Nhóm 7 (5 vai trò A–E, lộ trình 15 tuần tại [`docs/weekly.md`](docs/weekly.md))
-- **Giảng viên hướng dẫn:** Nguyễn Vũ Bình Dương ([@nguyenvubinhduong](https://github.com/nguyenvubinhduong))
-- **Báo cáo BTL (PDF):** [`Bao_cao_BTL_Nhom7.pdf`](Bao_cao_BTL_Nhom7.pdf)
+[Báo cáo nhóm (PDF, 5 trang)](Bao_cao_BTL_Nhom7.pdf) · [Biểu đồ lớp tổng thể](BDN7.drawio.png) · [Sơ đồ từng vai](docs/diagrams/)
 
----
+## 1. Nhóm xây dựng gì?
 
-## 1. Mô tả bài toán và phạm vi hệ thống
+Nhiều người mua có thể cùng theo dõi và trả giá cho một sản phẩm. Máy chủ quyết định lượt nào hợp lệ, lưu kết quả và báo cho các máy khách đang theo dõi. Ứng dụng dùng trong mạng cục bộ, với thanh toán mô phỏng.
 
-**Online Auction System** là ứng dụng đấu giá trực tuyến nhiều người dùng theo mô hình Client–Server (tham khảo *eBay Auctions*). Người bán đăng tải sản phẩm kèm giá khởi điểm và khung thời gian phiên; nhiều người mua cùng kết nối qua mạng để theo dõi diễn biến theo thời gian thực (kèm biểu đồ đường biến động giá `LineChart`) và cạnh tranh trả giá cho tới khi phiên tự động kết thúc.
+| Vai trò | Thao tác trên giao diện |
+|---|---|
+| Người bán | Tạo phiên, sửa hoặc xóa bản nháp, mở sớm hoặc hủy phiên của mình. |
+| Người mua | Chọn phiên, xem chi tiết, trả giá, theo dõi lịch sử và biểu đồ. Người thắng xác nhận thanh toán sau khi phiên kết thúc. |
+| Quản trị viên | Xem danh sách tài khoản, giám sát và hủy phiên. |
 
-### Phạm vi & Quy tắc nghiệp vụ
-- **Phân quyền 3 vai trò (`Role`):**
-  - **Bidder (`BIDDER`):** Đăng ký/đăng nhập, xem danh sách và chi tiết phiên đấu giá, theo dõi **biểu đồ đường giá realtime (`LineChart`)** và bảng lịch sử đặt giá, đặt giá trực tiếp, tải toàn bộ lịch sử phân trang (`GET_HISTORY`) và xác nhận thanh toán mô phỏng khi thắng cuộc (`PAY_AUCTION`).
-  - **Seller (`SELLER`):** Đăng ký/đăng nhập, tạo/sửa/xóa sản phẩm đấu giá (khi còn ở trạng thái nháp `OPEN`), chủ động mở sớm hoặc hủy phiên của mình.
-  - **Admin (`ADMIN`):** Giám sát toàn bộ tài khoản người dùng (ẩn mật khẩu băm) và quản lý/hủy mọi phiên đấu giá trên hệ thống.
-- **Vòng đời phiên đấu giá (`AuctionStatus`):**
-  ```text
-  OPEN  ──(start / đến giờ mở)──▶  RUNNING  ──(hết giờ / finish)──▶  FINISHED  ──(PAY_AUCTION)──▶  PAID
-    │                                 │                                  │
-    └────────────(cancel)─────────────┴─────────────(cancel)─────────────┴──▶  CANCELED
-  ```
-- **Kiểm soát tập trung tại Server:** Mọi quy tắc hợp lệ (trạng thái `RUNNING`, trong khung `[startTime, endTime)`, giá mới `> currentPrice` và `<= 10^15` VNĐ, không tự đặt giá sản phẩm của mình) đều được kiểm định tại Server trong khóa độc lập theo từng phiên (`ReentrantLock`).
-- **Giới hạn phạm vi BTL:** Hệ thống chạy TCP Socket không mã hóa phục vụ demo cục bộ (`localhost` / mạng tin cậy), lưu trữ trạng thái bằng `FileStore` nhị phân cục bộ (`auction-state.bin`) và xác nhận thanh toán `PAID` ở mức mô phỏng (không tích hợp cổng thanh toán thật hay CSDL phân tán).
+## 2. Cấu trúc dự án
 
----
+| Module | Phần nên đọc khi chuẩn bị vấn đáp |
+|---|---|
+| [common](common/) | Lớp người dùng, sản phẩm, phiên và lượt trả giá. Đọc phương thức `Auction.placeBid` để thấy cách kiểm tra và cập nhật giá. |
+| [server](server/) | `AuctionServer` nhận yêu cầu TCP, `AuctionApplication` điều phối nghiệp vụ. DAO truy xuất dữ liệu và `FileStore` lưu trạng thái xuống tệp. |
+| [client](client/) | Bốn màn hình JavaFX dùng FXML. Controller lấy dữ liệu từ kết nối mạng và cập nhật giao diện. |
+| [integration-tests](integration-tests/) | Chạy các luồng xuyên module, gồm bài kiểm tra hai người mua cùng theo dõi giá qua Socket. |
 
-## 2. Công nghệ sử dụng, môi trường chạy và yêu cầu cài đặt
+## 3. Cài đặt và chạy
 
-### Công nghệ chính
-| Thành phần | Công nghệ / Thư viện | Phiên bản |
-|---|---|---|
-| Ngôn ngữ & Runtime | Java (JDK) | **21** |
-| Giao diện người dùng (Client MVC + Biểu đồ) | JavaFX + FXML + `LineChart` | **21.0.7** |
-| Giao tiếp mạng & Tuần tự hóa JSON | TCP Socket (UTF-8 JSON Lines v1) + Gson | **2.10.1** |
-| Quản lý build & đóng gói | Apache Maven (Multi-module + Shade Fat JAR) | **3.8.7+** |
-| Kiểm thử & GUI Headless | JUnit 5 + OpenJFX Monocle | **5.11.4** / **21.0.2** |
-| Đo chất lượng & CI/CD | JaCoCo, Checkstyle (`google_checks.xml`, nghiêm ngặt 0 lỗi), GitHub Actions | **0.8.12** / **3.6.0** |
-| Bảo mật & Lưu trữ bền vững | PBKDF2WithHmacSHA256 (120.000 vòng + salt 16B), `FileLock`, `ObjectInputFilter`, `ATOMIC_MOVE` | Chuẩn JDK 21 |
+Cài **JDK 21**, **Maven 3.8.7 trở lên** và dùng môi trường desktop để mở JavaFX. Python 3 dùng cho các script kiểm tra. Chạy lệnh từ thư mục gốc sau khi tải mã.
 
-### Yêu cầu cài đặt & kiểm tra môi trường
-- **JDK 21** (có đầy đủ `java` và `javac`, thiết lập đúng `JAVA_HOME`).
-- **Apache Maven 3.8.7+**.
-- **Python 3** (dùng để chạy các script kiểm tra kiến trúc, độ phủ và smoke test).
-- Môi trường Desktop (GTK3 / X11 hoặc Wayland trên Linux; Windows 10/11; macOS) khi chạy cửa sổ JavaFX trực tiếp.
-
-```bash
-java -version
-javac -version
-mvn -version
-python3 --version
+```sh
+git clone https://github.com/lphucxyz-alt/online-auction-system-1.git
+cd online-auction-system-1
 ```
 
----
+**Linux/macOS.** Chạy hai lệnh sau ở terminal thứ nhất. Chờ dòng `Auction server ready on 127.0.0.1:5000` và giữ terminal mở.
 
-## 3. Cấu trúc thư mục và các module chính
-
-Dự án được tổ chức theo mô hình **Maven Multi-module gồm 4 module** (package gốc `com.auction.*`), tách biệt rõ giữa tầng miền nghiệp vụ, Server, Client và kiểm thử tích hợp:
-
-```text
-auction-system/
-├── pom.xml                       # Parent POM: Java 21, dependencyManagement, JaCoCo, Checkstyle (0 lỗi)
-├── common/                       # Domain models (Entity, User, Item, Auction, BidTransaction),
-│                                 # Design Patterns (ItemFactory, AuctionManager, BidListener/AuctionObserver),
-│                                 # Exceptions, Money, PasswordHasher, UserView/ItemView
-├── server/                       # TCP AuctionServer (Session Pool + Backpressure), ServerMain (Fat JAR),
-│                                 # AuctionApplication, UserService, server.protocol (JSON Lines v1),
-│                                 # InMemory*Dao & FileStore (FileLock + ObjectInputFilter + ATOMIC_MOVE)
-├── client/                       # Ứng dụng JavaFX MVC: App, LoginController, MainController (+ LineChart realtime),
-│                                 # SellerController, AdminController, AuctionConnection, ClientSession,
-│                                 # AuctionViewModel, UiAlerts, client.protocol & 4 màn hình FXML
-├── integration-tests/            # ClientWorkflowTest & PriceChartRealtimeTest (Monocle Headless) + JaCoCo Aggregate
-├── scripts/                      # build.sh, server.sh, demo-server.sh, client.sh,
-│                                 # check_architecture.py, check_coverage.py, check_independent_builds.sh, smoke.py
-├── docs/                         # docs/protocol.md, docs/decisions.md, docs/weekly.md (lộ trình 15 tuần 5 vai)
-├── BDN7.drawio(.png)             # Biểu đồ lớp tổng thể hệ thống (draw.io)
-├── Bao_cao_BTL_Nhom7.pdf         # Báo cáo Bài tập lớn (6 trang A4)
-└── .github/workflows/ci.yml      # GitHub Actions CI: build độc lập 3 module + integration test headless
+```sh
+bash scripts/build.sh
+bash scripts/demo-server.sh --demo
 ```
 
-### Kiến trúc tổng thể & Biểu đồ lớp
-```mermaid
-flowchart LR
-    C["Client JavaFX<br/>(FXML + Controller + LineChart + AuctionConnection)"] <-->|"TCP Socket / JSON Lines v1"| S["AuctionServer<br/>(Session Pool & Backpressure)"]
-    S --> A["AuctionApplication & UserService<br/>(PBKDF2, ReentrantLock, Observer, tick)"]
-    A --> D["InMemory*Dao & FileStore<br/>(FileLock + ObjectInputFilter + auction-state.bin)"]
-```
+Mở từng client ở một terminal riêng bằng `bash scripts/client.sh seller`, `bash scripts/client.sh bidder1` và `bash scripts/client.sh bidder2`.
 
-![Sơ đồ lớp hệ thống](BDN7.drawio.png)
+**Windows PowerShell.** Chạy hai lệnh đầu ở terminal thứ nhất. Sau khi server sẵn sàng, chạy lệnh cuối ở mỗi terminal mới để mở một client.
 
-#### Sơ đồ lớp chi tiết cụm Client (Vai D & Vai E)
-
-![Sơ đồ lớp chi tiết Vai D và E](docs/diagrams/04-vai-DE-client.png)
-
-* **Phạm vi Vai E:** Quản lý sơ đồ tổng quan [`BDN7.drawio`](BDN7.drawio), phối hợp cụm Client JavaFX (`SellerController`, `AdminController` — [`docs/diagrams/04-vai-DE-client.drawio`](docs/diagrams/04-vai-DE-client.drawio)), kiến trúc 4 module Maven, Fat JAR, kiểm thử Headless Monocle, Checkstyle 0 lỗi, JaCoCo và CI/CD.
-
-> Chi tiết giao thức trao đổi xem tại [`docs/protocol.md`](docs/protocol.md), quyết định thiết kế tại [`docs/decisions.md`](docs/decisions.md), và lộ trình 15 tuần 5 vai tại [`docs/weekly.md`](docs/weekly.md).
-
----
-
-## 4. Hướng dẫn chạy Server và Client theo thứ tự cụ thể
-
-> **Nguyên tắc chung:** Luôn khởi chạy **Server trước**, chờ Server báo sẵn sàng rồi mới mở các cửa sổ **Client** ở các Terminal riêng. Tất cả lệnh dưới đây đều chạy tại thư mục gốc repository. Không chạy `mvn clean` khi Server/Client đang mở.
-
-### 4.1. Lấy mã nguồn
-```bash
-git clone https://github.com/lphucxyz-alt/auction-system.git
-cd auction-system
-```
-
-### 4.2. Chạy trên Linux / macOS (Bash / Zsh)
-
-**Bước 1 — Cấp quyền script và build kiểm tra toàn bộ dự án (lần đầu):**
-```bash
-chmod +x scripts/*.sh scripts/*.py
-./scripts/build.sh
-# Hoặc biên dịch nhanh bỏ qua test:
-# mvn -B -ntp clean install -DskipTests
-```
-
-**Bước 2 — Terminal 1: Khởi chạy Server trước (giữ cửa sổ mở liên tục):**
-```bash
-# Khuyên dùng: chạy với dữ liệu demo tách biệt tại data/local-demo (tự nạp sẵn tài khoản và phiên mẫu khi kho trống)
-./scripts/demo-server.sh --demo
-
-# Hoặc chạy với thư mục dữ liệu mặc định (data/):
-# ./scripts/server.sh --demo
-```
-Chờ tới khi Terminal 1 in dòng:
-```text
-Auction server ready on 127.0.0.1:5000
-```
-**Giữ nguyên Terminal 1 đang chạy** (không nhấn `Ctrl+C` trong lúc thử nghiệm).
-
-**Bước 3 — Terminal 2, 3, 4: Mở đồng thời nhiều cửa sổ Client JavaFX:**
-```bash
-# Terminal 2 — Người bán (Seller)
-./scripts/client.sh seller
-
-# Terminal 3 — Người mua 1 (Bidder 1)
-./scripts/client.sh bidder1
-
-# Terminal 4 — Người mua 2 (Bidder 2) hoặc Quản trị viên (Admin)
-./scripts/client.sh bidder2
-# ./scripts/client.sh admin
-```
-
-**Bước 4 — Đóng ứng dụng gọn gàng:**
-Đóng các cửa sổ Client trước, sau đó quay lại Terminal 1 bấm `Ctrl+C` để `ShutdownHook` đóng socket và nhả khóa `server.lock` an toàn.
-
----
-
-### 4.3. Chạy trên Windows (PowerShell / Command Prompt)
-
-> **Lưu ý trên Windows PowerShell:** Luôn bọc mọi tham số `-D...` trong dấu ngoặc kép `""` (ví dụ `"-Dauction.port=5000"`).
-
-**Bước 1 — Terminal 1: Biên dịch toàn bộ module và đóng gói Server Fat JAR:**
 ```powershell
-mvn -B -ntp clean install "-DskipTests"
+mvn -B -ntp clean install
+java "-Dauction.data=data/local-demo" -jar server/target/server-1.0-SNAPSHOT-all.jar --demo
+mvn -f client/pom.xml javafx:run
 ```
 
-**Bước 2 — Terminal 1: Khởi chạy Server với dữ liệu mẫu `--demo` và giữ nguyên cửa sổ:**
-```powershell
-java "-Dauction.host=127.0.0.1" "-Dauction.port=5000" "-Dauction.data=data\local-demo" -jar server\target\server-1.0-SNAPSHOT-all.jar --demo
-```
-Chờ thấy dòng `Auction server ready on 127.0.0.1:5000`.
+| Tài khoản demo | Mật khẩu |
+|---|---|
+| seller | DemoSeller123! |
+| bidder1, bidder2 (hai tài khoản riêng) | DemoBidder123! |
+| admin | DemoAdmin123! |
 
-**Bước 3 — Terminal 2, 3, 4: Mở nhiều cửa sổ Client JavaFX song song:**
-```powershell
-# Terminal 2 — Người bán
-mvn -f client\pom.xml "-Dauction.host=127.0.0.1" "-Dauction.port=5000" "-Dauction.username=seller" javafx:run
+Server tạo tài khoản mẫu khi chạy với `--demo` trên kho chưa có người dùng. Dữ liệu demo nằm trong `data/local-demo`.
 
-# Terminal 3 — Người mua 1
-mvn -f client\pom.xml "-Dauction.host=127.0.0.1" "-Dauction.port=5000" "-Dauction.username=bidder1" javafx:run
+## 4. Demo biểu đồ giá
 
-# Terminal 4 — Người mua 2 (hoặc admin)
-mvn -f client\pom.xml "-Dauction.host=127.0.0.1" "-Dauction.port=5000" "-Dauction.username=bidder2" javafx:run
-```
+1. Đăng nhập bằng `seller`, tạo sản phẩm với giá khởi điểm 100.000 VNĐ và mở phiên.
+2. Dùng hai cửa sổ đăng nhập riêng bằng `bidder1` và `bidder2`. Chọn cùng phiên đang ở trạng thái `RUNNING`.
+3. Người thứ nhất đặt 110.000 VNĐ, người thứ hai đặt 120.000 VNĐ. Khi nhập giá hãy gõ số nguyên, ví dụ `110000`. Mỗi lượt được chấp nhận tạo một điểm. Hai điểm tạo đoạn thẳng đầu tiên trên biểu đồ.
+4. Thử đặt lại 110.000 VNĐ. Máy chủ từ chối, giá dẫn đầu và lịch sử giữ nguyên. Khi hết giờ, người dẫn đầu có thể xác nhận thanh toán.
 
----
+Nếu màn hình báo **mất kết nối**, kiểm tra terminal server và địa chỉ kết nối, rồi mở lại client và chọn phiên. Nếu phiên đã hết giờ, người bán có thể tạo phiên mới.
 
-### 4.4. Tài khoản demo & Tham số cấu hình
+## 5. Luồng nghiệp vụ để vấn đáp
 
-Khi khởi chạy Server kèm cờ `--demo` trên thư mục dữ liệu trống (`AuctionApplication.seedDemo()`), hệ thống tạo sẵn 4 tài khoản mẫu và 3 phiên đấu giá mẫu:
-
-| Tên đăng nhập | Mật khẩu | Vai trò | Màn hình chính sau đăng nhập |
-|---|---|---|---|
-| `seller` | `DemoSeller123!` | `SELLER` | Quản lý sản phẩm & phiên (`seller.fxml`) |
-| `bidder1` | `DemoBidder123!` | `BIDDER` | Sàn đấu giá realtime + `LineChart` (`main.fxml`) |
-| `bidder2` | `DemoBidder123!` | `BIDDER` | Sàn đấu giá realtime + `LineChart` (`main.fxml`) |
-| `admin` | `DemoAdmin123!` | `ADMIN` | Giám sát hệ thống (`admin.fxml`) |
-
-- Người dùng có thể bấm **Đăng ký tài khoản mới** trên `login.fxml` để tạo tài khoản `BIDDER` hoặc `SELLER` mới (username 2–32 ký tự chữ/số/`_`, mật khẩu 6–128 ký tự).
-- Ở chế độ không dùng `--demo`, có thể tạo tài khoản `ADMIN` đầu tiên qua biến môi trường `AUCTION_ADMIN_USER` và `AUCTION_ADMIN_PASSWORD`.
-
-| Tham số JVM (`-D...`) | Biến môi trường (`scripts/`) | Mặc định | Ý nghĩa |
-|---|---|---|---|
-| `-Dauction.host` | `AUCTION_HOST` | `127.0.0.1` | Địa chỉ IP/hostname lắng nghe hoặc kết nối |
-| `-Dauction.port` | `AUCTION_PORT` | `5000` | Cổng TCP Socket (hỗ trợ `0` để cấp cổng ngẫu nhiên khi test) |
-| `-Dauction.data` | `AUCTION_DATA` | `data` | Thư mục lưu `auction-state.bin` và `server.lock` |
-| `-Dauction.username` | `AUCTION_USER` | *(trống)* | Tên người dùng gợi ý trên tiêu đề cửa sổ Client |
-
----
-
-## 5. Danh sách chức năng đã hoàn thành (9,5đ bắt buộc + 0,5đ `LineChart` = 10,0đ)
-
-### 5.1. Nhóm chức năng bắt buộc & Kiến trúc OOP (9,5/9,5 điểm)
-- [x] **Quản lý người dùng & xác thực:** Đăng ký (`REGISTER`), đăng nhập (`LOGIN`), đăng xuất (`LOGOUT`), phân quyền 3 vai trò `BIDDER`, `SELLER`, `ADMIN`; băm mật khẩu `PBKDF2WithHmacSHA256` (120.000 vòng + salt 16 byte + so sánh constant-time); giới hạn 1 phiên đăng nhập/tài khoản (`KICKED_OUT`).
-- [x] **Quản lý sản phẩm đấu giá (CRUD):** Phân cấp `Entity` → `Item` (`Electronics`, `Art`, `Vehicle`) khởi tạo qua `ItemFactory`; Seller tạo/sửa/xóa khi còn nháp `OPEN` (kiểm tra quyền sở hữu + optimistic lock theo `version`), mở phiên ngay (`START_AUCTION`) hoặc hủy phiên (`CANCEL_AUCTION`); Admin xem danh sách tài khoản (`LIST_USERS` qua `UserView` không lộ `passwordHash`) và quản lý/hủy mọi phiên.
-- [x] **Đấu giá trực tiếp & vòng đời phiên:** Đặt giá nguyên dương VNĐ (`PLACE_BID`) lớn hơn giá hiện tại và `<= 10^15`; cập nhật người dẫn đầu (`leader`), lịch sử đặt giá bất biến (`BidTransaction`); đồng hồ server `tick()` tự mở/đóng phiên (`FINISHED`), chốt người thắng duy nhất; người thắng xác nhận thanh toán mô phỏng trực tiếp bằng nút trên `main.fxml` (`PAY_AUCTION`: `FINISHED → PAID`; phiên không có bid không thể chuyển `PAID`).
-- [x] **Xử lý đấu giá đồng thời (Concurrency) & Realtime Update:** Mỗi `Auction` dùng khóa độc lập `ReentrantLock` (chống lost update, rollback, hai người cùng thắng); thông báo `BidListener` / `AuctionObserver` **sau khi nhả khóa** tránh deadlock; Server đẩy sự kiện realtime (`NEW_BID`, `AUCTION_UPDATED`, `AUCTION_DELETED`, `AUCTION_FINISHED`) qua TCP Socket tới các Client đã `SUBSCRIBE`, không polling mạng.
-- [x] **Xử lý lỗi, ngoại lệ & độ tin cậy:** Ánh xạ chuẩn ngoại lệ miền (`AuctionException`, `InvalidBidException`, `AuctionClosedException`) sang 10 mã `ErrorCode` JSON; bảo vệ slow client bằng hàng đợi gửi `256` frame / `8 MiB`; xử lý mất kết nối (`onDisconnect`) & đá phiên trùng (`KICKED_OUT`) trên Client; `FileStore` bền vững (`FileLock`, `ObjectInputFilter`, ghi file tạm + `fsync` + `ATOMIC_MOVE`, fail-closed khi lỗi đĩa).
-- [x] **Giao diện người dùng JavaFX (FXML + MVC):** 4 màn hình `login.fxml`, `main.fxml` (2 khung realtime + biểu đồ đường giá + bảng lịch sử + nút tải toàn bộ lịch sử + nút xác nhận thanh toán mô phỏng), `seller.fxml`, `admin.fxml`; xử lý mạng bất đồng bộ và cập nhật UI an toàn qua `Platform.runLater`.
-- [x] **Thiết kế OOP, Design Patterns & Chất lượng mã:** Đủ 4 nguyên lý OOP + **Singleton** (`AuctionManager`, `AppConfig`), **Factory Method** (`ItemFactory`), **Observer** (`BidListener`, `AuctionObserver`), kiến trúc **MVC + DAO**, và **0 vi phạm Checkstyle (Google Java Style)** trên toàn bộ 4 module (`failOnViolation=true`).
-
-### 5.2. Chức năng nâng cao tùy chọn (+0,5 điểm)
-- [x] **Bid History Visualization — Biểu đồ đường giá realtime (`LineChart`) — Hoàn thiện Full-stack + Test Headless:**
-  - Màn hình `main.fxml` tích hợp `LineChart<String, Number>` (`#priceChart`) với trục X là mốc thời điểm đặt giá và trục Y là mức giá đấu (VNĐ, `forceZeroInRange="false"`).
-  - Mỗi khi có lượt đặt giá mới (`NEW_BID` từ chính Client hoặc từ một Client khác qua TCP Socket), `MainController` tự động cập nhật đường giá và bảng lịch sử tức thì qua `Platform.runLater` mà không cần bấm tải lại; hỗ trợ nút **Tải toàn bộ lịch sử** (`GET_HISTORY`) để vẽ trọn vẹn phiên nhiều lượt đặt.
-  - Kiểm chứng tự động bằng [`PriceChartRealtimeTest.java`](integration-tests/src/test/java/com/auction/client/PriceChartRealtimeTest.java) và [`ClientWorkflowTest.java`](integration-tests/src/test/java/com/auction/client/ClientWorkflowTest.java).
-
-### 5.3. Kiểm thử tự động, Độ phủ & CI/CD
-```bash
-./scripts/build.sh                        # Biên dịch 4 module + JUnit 5 + Monocle Headless + JaCoCo + Checkstyle (0 lỗi)
-python3 scripts/check_architecture.py     # Kiểm tra ranh giới 4 module & nội dung Fat JAR
-python3 scripts/check_coverage.py         # Kiểm tra ngưỡng độ phủ dòng tổng hợp (>= 60%)
-bash scripts/check_independent_builds.sh  # Kiểm tra build & verify độc lập common, server, client
-python3 scripts/smoke.py                  # Kiểm thử E2E bằng Fat JAR thật, 5 client & restart bền vững
-```
-
-**Kết quả đo kiểm thực tế trên JDK 21 & Maven 3.8.7:**
-| Module | Lượt test PASS | Fail / Error / Skip | Checkstyle (Google) | Độ phủ dòng (JaCoCo Aggregate) |
-|---|---:|---|---:|---:|
-| `common` | 173 *(gồm `@RepeatedTest(100)` & 100 luồng)* | 0 / 0 / 0 | **0 lỗi** | 532 / 567 (**93.8%**) |
-| `server` | 41 *(Socket IT, FileStore, UserService, App)* | 0 / 0 / 0 | **0 lỗi** | 668 / 759 (**88.0%**) |
-| `client` | 17 *(Headless FXML, Connection, Seller/Admin)* | 0 / 0 / 0 | **0 lỗi** | 1092 / 1488 (**73.4%**) |
-| `integration-tests` | 5 *(`ClientWorkflowTest` + `PriceChartRealtimeTest`)* | 0 / 0 / 0 | **0 lỗi** | Gộp vào 3 module trên |
-| **Tổng hợp** | **236** | **0 / 0 / 0** | **0 lỗi** | **2292 / 2814 (81.4% ≥ 60%)** |
-
-- `check_architecture.py`: **5/5 PASS**.
-- `check_independent_builds.sh`: **PASS**.
-- `smoke.py`: **PASS** (Fat JAR thật, 5 client đồng thời, tự đóng phiên, thanh toán mô phỏng và khôi phục trọn vẹn sau restart).
-
----
-
-## 6. Phân công công việc nhóm (5 vai trò A–E)
-
-| Vai trò | Thành viên | Nhánh công việc | Phạm vi phụ trách chính |
-|---|---|---|---|
-| **Vai A** | Ngọc Anh ([@VuongNgocAnh7070](https://github.com/VuongNgocAnh7070)) | `feature/domain-model` | Thiết kế OOP nền (`Entity`, `User` 3 vai, `Item` 3 loại), `ItemFactory`, `AuctionManager`, `Money`, `PasswordHasher`, `UserView`/`ItemView`, Serialization |
-| **Vai B** | Văn Mạnh ([@Manhnv07](https://github.com/Manhnv07)) | `feature/auction-model` | Mô hình phiên đấu giá (`Auction`, `BidTransaction`, `AuctionStatus`), khóa đồng thời `ReentrantLock`, `AuctionObserver`/`BidListener`, `AuctionApplication`, `AuctionService`, kiểm thử đa luồng & nhánh biên |
-| **Vai C** | Nguyễn Đạt ([@DatNguyen-chan](https://github.com/DatNguyen-chan)) | `spike/socket-echo` | Mạng TCP Socket, giao thức JSON Lines (`docs/protocol.md`), `ServerMain`, `AuctionServer` (Session Pool, backpressure & `KICKED_OUT`), `UserService`, `DAO`, `FileStore`, `SocketIntegrationTest` |
-| **Vai D** | Tiến Vinh ([@tienvinhvu02-crypto](https://github.com/tienvinhvu02-crypto)) | `feature/client-detail-ui` | Giao diện JavaFX/FXML phía Client (`login.fxml`, `main.fxml`, **biểu đồ đường giá realtime `LineChart`**, nút thanh toán mô phỏng & `GET_HISTORY`), `App`, `LoginController`, `MainController`, `AuctionConnection`, `ClientSession`, `client.protocol`, `PriceChartRealtimeTest` |
-| **Vai E** | Quang Phúc ([@lphucxyz-alt](https://github.com/lphucxyz-alt)) | `feature/maven-setup` | Thiết kế Biểu đồ lớp (`BDN7.drawio.png`), kiến trúc Maven 4 module, Seller/Admin Socket UI, Shade Fat JAR, Monocle Headless, Checkstyle 0 lỗi, JaCoCo, CI/CD, Scripts, `docs/weekly.md`, `README.md` & Báo cáo PDF |
+- **Vòng đời.** Phiên đi từ `OPEN` đến `RUNNING`, rồi `FINISHED`. Khi người thắng xác nhận thanh toán, phiên chuyển sang `PAID`. Một phiên được hủy mang trạng thái `CANCELED`.
+- **Hai người trả cùng một giá.** Trong `Auction.placeBid`, việc kiểm tra thời gian, so sánh với giá hiện tại và ghi lượt trả giá nằm trong cùng một khóa. Sau lượt đầu, lượt sau phải vượt mức giá vừa ghi.
+- **Cập nhật trực tiếp.** Khi có lượt hợp lệ, Observer và sự kiện Socket báo cho client đang theo dõi. Controller cập nhật giá, lịch sử và LineChart trên luồng JavaFX.
+- **Thiết kế lớp.** Các loại sản phẩm kế thừa `Item` và ghi đè `printInfo()`. `ItemFactory` chọn lớp cần tạo. `AuctionManager` minh họa Singleton. Mô hình phiên kiểm soát thay đổi giá thông qua phương thức nghiệp vụ.
+- **Đăng nhập.** Khi đăng ký, server sinh một giá trị ngẫu nhiên gọi là salt và lưu salt cùng kết quả băm mật khẩu bằng PBKDF2-HMAC-SHA-256. Khi đăng nhập, server dùng lại salt đã lưu để tính và so sánh kết quả.
+- **Kiểm thử.** Chạy `mvn clean verify` để kiểm tra quy tắc đấu giá, ngoại lệ, đấu giá đồng thời, Socket và giao diện FXML. Chạy `python3 scripts/check_coverage.py` sau đó để xem độ phủ so với ngưỡng 60%. GitHub Actions cũng chạy các kiểm tra khi push.

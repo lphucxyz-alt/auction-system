@@ -1,6 +1,7 @@
 package com.auction.common.util;
 
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
@@ -8,14 +9,14 @@ import java.util.HexFormat;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
-/** Password hashing and verification utility supporting PBKDF2 and legacy SHA-256 hashes. */
+/** PBKDF2 password hashing and verification. */
 public class PasswordHasher {
   private static final int SALT_LENGTH = 16;
   private static final int ITERATIONS = 120_000;
   private static final int KEY_LENGTH = 256;
   private static final SecureRandom RANDOM = new SecureRandom();
 
-  /** Hashes a raw password using PBKDF2WithHmacSHA256 with a random salt. */
+  /** Hashes a password with a fresh salt. */
   public static String hash(String password) {
     if (password == null) {
       throw new IllegalArgumentException("Mật khẩu không được null");
@@ -24,20 +25,19 @@ public class PasswordHasher {
     RANDOM.nextBytes(salt);
 
     String saltBase64 = Base64.getEncoder().encodeToString(salt);
-    String hashBase64 = Base64.getEncoder().encodeToString(pbkdf2(password, salt));
+    String hashBase64 = Base64.getEncoder().encodeToString(pbkdf2(password, salt, ITERATIONS));
 
-    // Dinh dang co phien ban: pbkdf2$120000$salt$hash
+    // Lưu salt cùng kết quả để kiểm tra lại khi đăng nhập.
     return "pbkdf2$" + ITERATIONS + "$" + saltBase64 + "$" + hashBase64;
   }
 
-  /** Verifies a raw password against a stored PBKDF2 or legacy SHA-256 hash. */
+  /** Verifies a password against its stored hash. */
   public static boolean verify(String password, String storedHash) {
     if (password == null || storedHash == null) {
       return false;
     }
 
     try {
-      // 1. Kiem tra dinh dang moi (PBKDF2)
       if (storedHash.startsWith("pbkdf2$")) {
         String[] parts = storedHash.split("\\$");
         if (parts.length != 4) {
@@ -52,7 +52,7 @@ public class PasswordHasher {
         return MessageDigest.isEqual(expected, actual);
       }
 
-      // 2. Kiem tra dinh dang cu (SHA-256 legacy: saltHex$digestHex)
+      // Tài khoản cũ dùng định dạng saltHex$digestHex.
       int sep = storedHash.indexOf('$');
       if (sep > 0 && sep < storedHash.length() - 1) {
         String saltHex = storedHash.substring(0, sep);
@@ -62,15 +62,10 @@ public class PasswordHasher {
             expectedHex.getBytes(StandardCharsets.UTF_8),
             actualHex.getBytes(StandardCharsets.UTF_8));
       }
-    } catch (Exception e) {
-      // Hash sai cau truc -> tra ve false, khong lam crash chuong trinh
+    } catch (IllegalArgumentException e) {
       return false;
     }
     return false;
-  }
-
-  private static byte[] pbkdf2(String password, byte[] salt) {
-    return pbkdf2(password, salt, ITERATIONS);
   }
 
   private static byte[] pbkdf2(String password, byte[] salt, int iterations) {
@@ -83,7 +78,7 @@ public class PasswordHasher {
       } finally {
         spec.clearPassword();
       }
-    } catch (Exception e) {
+    } catch (GeneralSecurityException e) {
       throw new IllegalStateException("Lỗi thuật toán băm", e);
     }
   }
@@ -92,7 +87,7 @@ public class PasswordHasher {
     try {
       MessageDigest md = MessageDigest.getInstance("SHA-256");
       return HexFormat.of().formatHex(md.digest(input.getBytes(StandardCharsets.UTF_8)));
-    } catch (Exception e) {
+    } catch (GeneralSecurityException e) {
       throw new RuntimeException("Lỗi băm SHA-256", e);
     }
   }
