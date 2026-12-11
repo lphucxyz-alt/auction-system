@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
@@ -12,7 +17,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox spacing="10.0" prefWidth="1020.0" prefHeight="640.0"
+<VBox spacing="10.0" prefWidth="1080.0" prefHeight="680.0"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.auction.client.MainController">
     <padding>
@@ -20,7 +25,7 @@
     </padding>
 
     <HBox alignment="CENTER_LEFT" spacing="10.0">
-        <Label text="SÀN ĐẤU GIÁ TRỰC TUYẾN (REALTIME)">
+        <Label text="SÀN ĐẤU GIÁ TRỰC TUYẾN &amp; BIỂU ĐỒ GIÁ REALTIME">
             <font>
                 <Font name="System Bold" size="18.0" />
             </font>
@@ -32,7 +37,7 @@
         <Button text="Đăng xuất" onAction="#handleLogout" />
     </HBox>
 
-    <SplitPane dividerPositions="0.52" VBox.vgrow="ALWAYS">
+    <SplitPane dividerPositions="0.48" VBox.vgrow="ALWAYS">
         <VBox spacing="8.0">
             <padding>
                 <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
@@ -40,10 +45,10 @@
             <Label text="Danh sách phiên đấu giá" style="-fx-font-weight: bold;" />
             <TableView fx:id="table" VBox.vgrow="ALWAYS">
                 <columns>
-                    <TableColumn fx:id="itemNameColumn" text="Sản phẩm" prefWidth="190.0" />
+                    <TableColumn fx:id="itemNameColumn" text="Sản phẩm" prefWidth="185.0" />
                     <TableColumn fx:id="priceColumn" text="Giá hiện tại" prefWidth="135.0" />
                     <TableColumn fx:id="statusColumn" text="Trạng thái" prefWidth="95.0" />
-                    <TableColumn fx:id="leaderColumn" text="Dẫn đầu" prefWidth="100.0" />
+                    <TableColumn fx:id="leaderColumn" text="Dẫn đầu" prefWidth="95.0" />
                 </columns>
             </TableView>
         </VBox>
@@ -72,19 +77,43 @@
                     visible="false" managed="false"
                     style="-fx-background-color: #2e7d32; -fx-text-fill: white; -fx-font-weight: bold;" />
 
-            <Label text="Lịch sử đặt giá trực tiếp:" style="-fx-font-weight: bold;" />
-            <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
-                <columns>
-                    <TableColumn fx:id="colBidUser" text="Người đặt" prefWidth="130.0" />
-                    <TableColumn fx:id="colBidAmount" text="Mức giá" prefWidth="150.0" />
-                    <TableColumn fx:id="colBidTime" text="Thời điểm" prefWidth="150.0" />
-                </columns>
-            </TableView>
+            <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+                <tabs>
+                    <Tab text="Biểu đồ đường giá (Realtime)">
+                        <LineChart fx:id="priceChart" animated="false" createSymbols="true" legendVisible="false" prefHeight="260.0">
+                            <xAxis>
+                                <CategoryAxis label="Thời gian (Timestamp)" />
+                            </xAxis>
+                            <yAxis>
+                                <NumberAxis label="Giá đấu (VNĐ)" forceZeroInRange="false" />
+                            </yAxis>
+                        </LineChart>
+                    </Tab>
+                    <Tab text="Bảng lịch sử đặt giá">
+                        <VBox spacing="6.0">
+                            <padding>
+                                <Insets bottom="4.0" left="4.0" right="4.0" top="6.0" />
+                            </padding>
+                            <HBox alignment="CENTER_RIGHT">
+                                <Button text="Tải toàn bộ lịch sử" onAction="#handleLoadFullHistory" />
+                            </HBox>
+                            <TableView fx:id="historyTable" VBox.vgrow="ALWAYS">
+                                <columns>
+                                    <TableColumn fx:id="colBidUser" text="Người đặt" prefWidth="135.0" />
+                                    <TableColumn fx:id="colBidAmount" text="Mức giá" prefWidth="155.0" />
+                                    <TableColumn fx:id="colBidTime" text="Thời điểm" prefWidth="155.0" />
+                                </columns>
+                            </TableView>
+                        </VBox>
+                    </Tab>
+                </tabs>
+            </TabPane>
         </VBox>
     </SplitPane>
 
-    <Label fx:id="lblMessage" text="Sẵn sàng nhận cập nhật realtime qua Socket." style="-fx-text-fill: #555555;" />
+    <Label fx:id="lblMessage" text="Sẵn sàng nhận cập nhật giá &amp; biểu đồ realtime qua Socket." style="-fx-text-fill: #555555;" />
 </VBox>
+
 
 
 

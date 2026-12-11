@@ -30,6 +30,7 @@ public class Week13IntegrationTest {
     @BeforeEach
     void setup() throws Exception {
         app = new AuctionApplication();
+        app.register(object("username", "alice", "password", "123456", "role", "BIDDER"));
         server = new AuctionServer(app, "127.0.0.1", 0);
         server.start();
     }
