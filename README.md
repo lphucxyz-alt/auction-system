@@ -84,6 +84,8 @@ online-auction-system-1/
 ```
 
 ### Kiến trúc tổng thể & Biểu đồ lớp
+
+Sơ đồ chi tiết từng vai nằm trong [thư mục sơ đồ](docs/diagrams/) và được mô tả trong tài liệu của [common](common/README.md), [server](server/README.md) và [client](client/README.md).
 ```mermaid
 flowchart LR
     C["Client JavaFX<br/>(FXML + Controller + AuctionConnection)"] <-->|"TCP Socket / JSON Lines v1"| S["AuctionServer<br/>(Session Pool & Backpressure)"]
