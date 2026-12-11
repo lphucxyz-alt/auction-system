@@ -42,8 +42,9 @@ class PriceChartRealtimeTest {
             AuctionApplication app = new AuctionApplication();
             app.seedDemo();
             try (AuctionServer server = new AuctionServer(app, "127.0.0.1", 0)) {
-                 AuctionConnection seller = login(server.getPort(), "seller", "Seller123!");
-                 AuctionConnection bidder2 = login(server.getPort(), "bidder2", "Bidder123!");
+                server.start();
+                AuctionConnection seller = login(server.getPort(), "seller", "Seller123!");
+                AuctionConnection bidder2 = login(server.getPort(), "bidder2", "Bidder123!");
 
                 // Seller creates a fresh RUNNING auction with 0 bids initially (1 point: "Khởi điểm")
                 JsonObject createReq = new JsonObject();
