@@ -23,7 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PriceChartRealtimeTest {
-    @TempDir Path dataDir;
+    @TempDir
+    Path dataDir;
 
     @BeforeAll
     static void initToolkit() throws Exception {
