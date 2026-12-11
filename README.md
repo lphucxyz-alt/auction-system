@@ -66,11 +66,13 @@ Server tạo tài khoản mẫu khi chạy với `--demo` trên kho chưa có ng
 
 Nếu màn hình báo **mất kết nối**, kiểm tra terminal server và địa chỉ kết nối, rồi mở lại client và chọn phiên. Nếu phiên đã hết giờ, người bán có thể tạo phiên mới.
 
-## 5. Luồng nghiệp vụ để vấn đáp
+## 5. Kiểm thử
 
-- **Vòng đời.** Phiên đi từ `OPEN` đến `RUNNING`, rồi `FINISHED`. Khi người thắng xác nhận thanh toán, phiên chuyển sang `PAID`. Một phiên được hủy mang trạng thái `CANCELED`.
-- **Hai người trả cùng một giá.** Trong `Auction.placeBid`, việc kiểm tra thời gian, so sánh với giá hiện tại và ghi lượt trả giá nằm trong cùng một khóa. Sau lượt đầu, lượt sau phải vượt mức giá vừa ghi.
-- **Cập nhật trực tiếp.** Khi có lượt hợp lệ, Observer và sự kiện Socket báo cho client đang theo dõi. Controller cập nhật giá, lịch sử và LineChart trên luồng JavaFX.
-- **Thiết kế lớp.** Các loại sản phẩm kế thừa `Item` và ghi đè `printInfo()`. `ItemFactory` chọn lớp cần tạo. `AuctionManager` minh họa Singleton. Mô hình phiên kiểm soát thay đổi giá thông qua phương thức nghiệp vụ.
-- **Đăng nhập.** Khi đăng ký, server sinh một giá trị ngẫu nhiên gọi là salt và lưu salt cùng kết quả băm mật khẩu bằng PBKDF2-HMAC-SHA-256. Khi đăng nhập, server dùng lại salt đã lưu để tính và so sánh kết quả.
-- **Kiểm thử.** Chạy `mvn clean verify` để kiểm tra quy tắc đấu giá, ngoại lệ, đấu giá đồng thời, Socket và giao diện FXML. Chạy `python3 scripts/check_coverage.py` sau đó để xem độ phủ so với ngưỡng 60%. GitHub Actions cũng chạy các kiểm tra khi push.
+Chạy từ thư mục gốc trên JDK 21. GitHub Actions cũng chạy các bước này khi push.
+
+```sh
+mvn clean verify
+python3 scripts/check_architecture.py
+python3 scripts/check_coverage.py
+python3 scripts/smoke.py
+```

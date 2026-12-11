@@ -17,6 +17,8 @@ import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -45,6 +47,7 @@ class ClientHeadlessFxmlTest {
   @AfterEach
   void cleanupSession() {
     ClientSession.close();
+    System.clearProperty("auction.username");
   }
 
   private static <T> T runOnFx(Callable<T> task) throws Exception {
@@ -124,10 +127,32 @@ class ClientHeadlessFxmlTest {
     assertNotNull(sellerController);
     assertTrue(sellerController.getSellerItems().isEmpty());
 
-    AdminController adminController = loadFxml("admin.fxml", 960, 620);
+    AdminController adminController = loadFxml("admin.fxml", 980, 620);
     assertNotNull(adminController);
     assertTrue(adminController.getAllAuctions().isEmpty());
     assertTrue(adminController.getUsers().isEmpty());
+  }
+
+  @Test
+  void loginScreenPrefillsPresetUsernameAndShowsSessionNotice() throws Exception {
+    System.setProperty("auction.username", "bidder2");
+    runOnFx(
+        () -> {
+          FXMLLoader loader = new FXMLLoader(App.class.getResource("login.fxml"));
+          Parent root = loader.load();
+          Stage stage = new Stage();
+          stage.setScene(new Scene(root, 440, 380));
+          stage.show();
+
+          assertEquals("bidder2", ((TextField) stage.getScene().lookup("#txtUsername")).getText());
+          LoginController controller = loader.getController();
+          controller.showSessionNotice("Phiên đã đăng nhập từ thiết bị khác");
+          assertEquals(
+              "Phiên đã đăng nhập từ thiết bị khác",
+              ((Label) stage.getScene().lookup("#lblStatus")).getText());
+          stage.close();
+          return null;
+        });
   }
 
   private static <T> T loadFxml(String name, double width, double height) throws Exception {

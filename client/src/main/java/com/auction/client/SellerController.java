@@ -480,7 +480,7 @@ public class SellerController {
     try {
       Parent root = FXMLLoader.load(getClass().getResource("main.fxml"));
       Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-      stage.setScene(new Scene(root, 960, 600));
+      stage.setScene(new Scene(root, 1040, 660));
       stage.setTitle("Online Auction System - Danh sách đấu giá");
       stage.show();
     } catch (IOException e) {
