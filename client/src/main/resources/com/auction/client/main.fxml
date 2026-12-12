@@ -5,6 +5,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
@@ -55,62 +56,61 @@
             </TableView>
         </VBox>
 
-        <VBox spacing="6.0" styleClass="card-pane">
-            <padding>
-                <Insets bottom="8.0" left="12.0" right="8.0" top="8.0" />
-            </padding>
-            <Label fx:id="lblDetailCategory" text="CHI TIẾT PHIÊN" styleClass="detail-category" />
-            <Label fx:id="lblDetailTitle" text="Chọn một phiên đấu giá bên trái" wrapText="true" styleClass="detail-title">
-                <font>
-                    <Font name="System Bold" size="16.0" />
-                </font>
-            </Label>
-            <Label fx:id="lblDetailDesc" text="" wrapText="true" styleClass="detail-desc" />
-            <HBox alignment="CENTER_LEFT" spacing="14.0">
-                <Label fx:id="lblDetailPrice" text="— VNĐ" styleClass="price-highlight" />
-                <Label fx:id="lblDetailLeader" text="" styleClass="section-title" />
-            </HBox>
-            <Label fx:id="lblCountdown" text="" styleClass="countdown-label" />
+        <ScrollPane fx:id="detailScroll" fitToWidth="true" fitToHeight="true" minHeight="0.0">
+            <VBox spacing="6.0" styleClass="card-pane">
+                <padding>
+                    <Insets bottom="8.0" left="12.0" right="8.0" top="8.0" />
+                </padding>
+                <Label fx:id="lblDetailCategory" text="CHI TIẾT PHIÊN" styleClass="detail-category" />
+                <Label fx:id="lblDetailTitle" text="Chọn một phiên đấu giá bên trái" wrapText="true" styleClass="detail-title">
+                    <font>
+                        <Font name="System Bold" size="16.0" />
+                    </font>
+                </Label>
+                <Label fx:id="lblDetailDesc" text="" wrapText="true" styleClass="detail-desc" />
+                <HBox alignment="CENTER_LEFT" spacing="14.0">
+                    <Label fx:id="lblDetailPrice" text="— VNĐ" styleClass="price-highlight" />
+                    <Label fx:id="lblDetailLeader" text="" styleClass="section-title" />
+                </HBox>
+                <Label fx:id="lblCountdown" text="" styleClass="countdown-label" />
 
-            <HBox fx:id="boxBidControls" spacing="8.0" alignment="CENTER_LEFT">
-                <TextField fx:id="txtBidAmount" promptText="Nhập giá đặt (VNĐ nguyên)..." HBox.hgrow="ALWAYS" />
-                <Button fx:id="btnPlaceBid" text="Đặt giá ngay" onAction="#handlePlaceBid"
-                        styleClass="btn-primary" />
-            </HBox>
-            <Button fx:id="btnPayWinner" text="Xác nhận thanh toán (mô phỏng)" onAction="#handlePayWinner"
-                    visible="false" managed="false"
-                    styleClass="btn-success" />
+                <HBox fx:id="boxBidControls" spacing="8.0" alignment="CENTER_LEFT">
+                    <TextField fx:id="txtBidAmount" promptText="Nhập giá đặt (VNĐ nguyên)..." HBox.hgrow="ALWAYS" />
+                    <Button fx:id="btnPlaceBid" text="Đặt giá ngay" onAction="#handlePlaceBid"
+                            styleClass="btn-primary" />
+                </HBox>
+                <Button fx:id="btnPayWinner" text="Xác nhận thanh toán (mô phỏng)" onAction="#handlePayWinner"
+                        visible="false" managed="false"
+                        styleClass="btn-success" />
 
-            <Label text="Biểu đồ đường giá trực tiếp (Realtime Price Curve):" styleClass="section-title" />
-            <LineChart fx:id="priceChart" animated="false" createSymbols="true"
-                       legendVisible="false" minHeight="170.0" prefHeight="195.0">
-                <xAxis>
-                    <CategoryAxis label="Thời điểm" />
-                </xAxis>
-                <yAxis>
-                    <NumberAxis label="Giá (VNĐ)" forceZeroInRange="false" />
-                </yAxis>
-            </LineChart>
-            <HBox alignment="CENTER_LEFT" spacing="8.0">
-                <Label text="Lịch sử đặt giá trực tiếp:" styleClass="section-title" />
-                <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="btnLoadAllHistory" text="Tải toàn bộ lịch sử" onAction="#handleLoadAllHistory" />
-            </HBox>
-            <TableView fx:id="historyTable" minHeight="110.0" VBox.vgrow="ALWAYS">
-                <columnResizePolicy>
-                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
-                </columnResizePolicy>
-                <columns>
-                    <TableColumn fx:id="colBidUser" text="Người đặt" prefWidth="130.0" />
-                    <TableColumn fx:id="colBidAmount" text="Mức giá" prefWidth="150.0" />
-                    <TableColumn fx:id="colBidTime" text="Thời điểm" prefWidth="150.0" />
-                </columns>
-            </TableView>
-        </VBox>
+                <Label text="Biểu đồ đường giá trực tiếp (Realtime Price Curve):" styleClass="section-title" />
+                <LineChart fx:id="priceChart" animated="false" createSymbols="true"
+                           legendVisible="false" minHeight="170.0" prefHeight="195.0">
+                    <xAxis>
+                        <CategoryAxis label="Thời điểm" />
+                    </xAxis>
+                    <yAxis>
+                        <NumberAxis label="Giá (VNĐ)" forceZeroInRange="false" />
+                    </yAxis>
+                </LineChart>
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <Label text="Lịch sử đặt giá trực tiếp:" styleClass="section-title" />
+                    <Region HBox.hgrow="ALWAYS" />
+                    <Button fx:id="btnLoadAllHistory" text="Tải toàn bộ lịch sử" onAction="#handleLoadAllHistory" />
+                </HBox>
+                <TableView fx:id="historyTable" minHeight="110.0" VBox.vgrow="ALWAYS">
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                    </columnResizePolicy>
+                    <columns>
+                        <TableColumn fx:id="colBidUser" text="Người đặt" prefWidth="130.0" />
+                        <TableColumn fx:id="colBidAmount" text="Mức giá" prefWidth="150.0" />
+                        <TableColumn fx:id="colBidTime" text="Thời điểm" prefWidth="150.0" />
+                    </columns>
+                </TableView>
+            </VBox>
+        </ScrollPane>
     </SplitPane>
 
     <Label fx:id="lblMessage" text="Sẵn sàng nhận cập nhật realtime qua Socket." styleClass="status-bar" maxWidth="Infinity" />
 </VBox>
-
-
-

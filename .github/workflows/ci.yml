@@ -70,3 +70,18 @@ jobs:
             **/target/checkstyle-result.xml
             integration-tests/target/screenshots/
             server/target/server-1.0-SNAPSHOT-all.jar
+
+  windows-chart:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Verify Windows build and install demo artifacts
+        run: mvn -B -ntp clean install
+      - name: Exercise two bidders with native Windows JavaFX
+        run: mvn -B -ntp -pl integration-tests "-Dglass.platform=Win" "-Dtest=PriceChartRealtimeTest" test

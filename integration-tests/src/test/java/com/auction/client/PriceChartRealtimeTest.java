@@ -39,6 +39,7 @@ import javafx.scene.Scene;
 import javafx.scene.chart.LineChart;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
@@ -398,6 +399,27 @@ class PriceChartRealtimeTest {
                       && ((Label) stage.getScene().lookup("#lblDetailLeader"))
                           .getText()
                           .contains("bidder2"));
+          fx(
+              () -> {
+                Scene scene = stage.getScene();
+                Parent root = scene.getRoot();
+                Label description = (Label) scene.lookup("#lblDetailDesc");
+                description.setText("Mô tả sản phẩm dài. ".repeat(120));
+                root.resize(940, 380);
+                root.applyCss();
+                root.layout();
+                LineChart<?, ?> chart = (LineChart<?, ?>) scene.lookup("#priceChart");
+                assertTrue(chart.isVisible() && chart.getHeight() >= 170);
+                assertTrue(chart.getData().getFirst().getData().stream()
+                    .allMatch(point -> point.getNode().isVisible() && point.getNode().getScene() == scene));
+                ScrollPane details = (ScrollPane) scene.lookup("#detailScroll");
+                double bottom = chart.localToScene(chart.getBoundsInLocal()).getMaxY();
+                assertTrue(bottom <= 380 || (details != null
+                    && details.getContent().getLayoutBounds().getHeight()
+                        > details.getViewportBounds().getHeight()),
+                    "Chart bottom outside the window without scrolling: " + bottom);
+                return null;
+              });
         } finally {
           fx(
               () -> {
