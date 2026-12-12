@@ -4,11 +4,11 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.stage.Window;
 
-/** Utility helpers for modal JavaFX alert and confirmation dialogs. */
+/** Centralized JavaFX modal alert and confirmation dialog helper. */
 public final class UiAlerts {
   private UiAlerts() {}
 
-  /** Displays a modal alert dialog with the specified type, title, and message body. */
+  /** Displays a modal information, warning, or error dialog. */
   public static void show(Alert.AlertType type, String title, String message) {
     Alert alert = new Alert(type);
     alert.setTitle(title);
@@ -17,7 +17,7 @@ public final class UiAlerts {
     alert.showAndWait();
   }
 
-  /** Shows a confirmation dialog owned by {@code owner} and returns whether OK was selected. */
+  /** Displays an OK/Cancel confirmation modal and returns true only when OK is chosen. */
   public static boolean confirm(Window owner, String message) {
     Alert alert =
         new Alert(Alert.AlertType.CONFIRMATION, message, ButtonType.OK, ButtonType.CANCEL);
@@ -27,3 +27,4 @@ public final class UiAlerts {
     return alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK;
   }
 }
+
