@@ -410,14 +410,18 @@ class PriceChartRealtimeTest {
                 root.layout();
                 LineChart<?, ?> chart = (LineChart<?, ?>) scene.lookup("#priceChart");
                 assertTrue(chart.isVisible() && chart.getHeight() >= 170);
-                assertTrue(chart.getData().getFirst().getData().stream()
-                    .allMatch(point -> point.getNode().isVisible() && point.getNode().getScene() == scene));
+                for (var point : chart.getData().getFirst().getData()) {
+                  assertTrue(point.getNode().isVisible());
+                  assertEquals(scene, point.getNode().getScene());
+                }
                 ScrollPane details = (ScrollPane) scene.lookup("#detailScroll");
-                double bottom = chart.localToScene(chart.getBoundsInLocal()).getMaxY();
-                assertTrue(bottom <= 380 || (details != null
-                    && details.getContent().getLayoutBounds().getHeight()
-                        > details.getViewportBounds().getHeight()),
-                    "Chart bottom outside the window without scrolling: " + bottom);
+                double chartBottom = chart.localToScene(chart.getBoundsInLocal()).getMaxY();
+                assertTrue(
+                    chartBottom <= root.getLayoutBounds().getHeight()
+                        || (details != null
+                            && details.getContent().getLayoutBounds().getHeight()
+                                > details.getViewportBounds().getHeight()),
+                    "Chart outside the window without scrolling");
                 return null;
               });
         } finally {
