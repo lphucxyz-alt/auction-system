@@ -64,6 +64,8 @@ Server tạo tài khoản mẫu khi chạy với `--demo` trên kho chưa có ng
 3. Người thứ nhất đặt 110.000 VNĐ, người thứ hai đặt 120.000 VNĐ. Khi nhập giá hãy gõ số nguyên, ví dụ `110000`. Mỗi lượt được chấp nhận tạo một điểm. Hai điểm tạo đoạn thẳng đầu tiên trên biểu đồ.
 4. Thử đặt lại 110.000 VNĐ. Máy chủ từ chối, giá dẫn đầu và lịch sử giữ nguyên. Khi hết giờ, người dẫn đầu có thể xác nhận thanh toán.
 
+Nếu cửa sổ thấp, cuộn khung chi tiết bên phải để xem cả biểu đồ và lịch sử. Nếu thiếu hẳn tiêu đề biểu đồ, hãy kiểm tra đang mở đúng thư mục của nhánh `main`, đóng các client cũ rồi build lại theo mục 3.
+
 Nếu màn hình báo **mất kết nối**, kiểm tra terminal server và địa chỉ kết nối, rồi mở lại client và chọn phiên. Nếu phiên đã hết giờ, người bán có thể tạo phiên mới.
 
 ## 5. Kiểm thử

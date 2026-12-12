@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net" type="device">
   <diagram id="page-1" name="Vai-A-Domain">
     <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1332" pageHeight="730" background="#FFFFFF">
@@ -50,10 +49,10 @@
         <mxCell id="Seller" value="&lt;b&gt;Seller&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;" vertex="1" parent="1">
           <mxGeometry x="184" y="528" width="158" height="84" as="geometry" />
         </mxCell>
-        <mxCell id="Seller_attrs" value="- String shopName" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="Seller">
+        <mxCell id="Seller_attrs" value="" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="Seller">
           <mxGeometry y="28" width="158" height="28" as="geometry" />
         </mxCell>
-        <mxCell id="Seller_methods" value="+ getShopName(): String" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="Seller">
+        <mxCell id="Seller_methods" value="+ Seller(u, hash)" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="Seller">
           <mxGeometry y="56" width="158" height="28" as="geometry" />
         </mxCell>
         <mxCell id="Admin" value="&lt;b&gt;Admin&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;" vertex="1" parent="1">
@@ -110,13 +109,10 @@
         <mxCell id="ItemFactory_methods" value="&lt;u&gt;+ createItem(type,&lt;/u&gt;&lt;br&gt;&lt;u&gt;  name, desc, price): Item&lt;/u&gt;" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="ItemFactory">
           <mxGeometry y="40" width="188" height="46" as="geometry" />
         </mxCell>
-        <mxCell id="AuctionStub" value="&amp;lt;&amp;lt;từ BDN7 - Vai B&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;Auction&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;dashed=1;fontColor=#000000;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="844" y="24" width="146" height="40" as="geometry" />
-        </mxCell>
         <mxCell id="AuctionManager" value="&amp;lt;&amp;lt;singleton&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;AuctionManager&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFCE8;strokeColor=#000000;strokeWidth=2;fontColor=#000000;" vertex="1" parent="1">
           <mxGeometry x="1018" y="100" width="286" height="186" as="geometry" />
         </mxCell>
-        <mxCell id="AuctionManager_attrs" value="&lt;u&gt;- AuctionManager INSTANCE&lt;/u&gt;&lt;br&gt;- Map&amp;lt;String, Item&amp;gt; items&lt;br&gt;- Map&amp;lt;String, Auction&amp;gt; auctions" style="text;strokeColor=#000000;fillColor=#FFFCE8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="AuctionManager">
+        <mxCell id="AuctionManager_attrs" value="&lt;u&gt;- AuctionManager INSTANCE&lt;/u&gt;&lt;br&gt;- Map&amp;lt;String, Item&amp;gt; items" style="text;strokeColor=#000000;fillColor=#FFFCE8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="AuctionManager">
           <mxGeometry y="40" width="286" height="64" as="geometry" />
         </mxCell>
         <mxCell id="AuctionManager_methods" value="- AuctionManager()&lt;br&gt;&lt;u&gt;+ getInstance(): AuctionManager&lt;/u&gt;&lt;br&gt;+ addItem(Item): void&lt;br&gt;+ getAllItems(): Collection&amp;lt;Item&amp;gt;" style="text;strokeColor=#000000;fillColor=#FFFCE8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="AuctionManager">
@@ -146,18 +142,11 @@
         <mxCell id="Money_attrs" value="&lt;u&gt;+ long MAX_VND&lt;/u&gt;" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="Money">
           <mxGeometry y="28" width="286" height="28" as="geometry" />
         </mxCell>
-        <mxCell id="Money_methods" value="&lt;u&gt;+ requireValidVnd(long): void&lt;/u&gt;" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="Money">
+        <mxCell id="Money_methods" value="&lt;u&gt;+ requireValidVnd(double): void&lt;/u&gt;" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="Money">
           <mxGeometry y="56" width="286" height="28" as="geometry" />
         </mxCell>
         <mxCell id="edge_1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.766;exitY=1.000;exitDx=0;exitDy=0;entryX=0.500;entryY=0.000;entryDx=0;entryDy=0;dashed=1;dashPattern=2 3;endArrow=none;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="NoteBridgeA" target="Entity">
           <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="edge_2" value="manages (*)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.350;exitY=0.000;exitDx=0;exitDy=0;entryX=1.000;entryY=0.500;entryDx=0;entryDy=0;startArrow=diamondThin;startFill=0;startSize=11;endArrow=none;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="AuctionManager" target="AuctionStub">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1118.1" y="44.0" />
-            </Array>
-          </mxGeometry>
         </mxCell>
         <mxCell id="edge_3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1.000;exitY=0.500;exitDx=0;exitDy=0;entryX=0.000;entryY=0.500;entryDx=0;entryDy=0;dashed=1;endArrow=block;endFill=0;endSize=10;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="Entity" target="Serializable">
           <mxGeometry relative="1" as="geometry" />
@@ -237,7 +226,7 @@
         <mxCell id="edge_13" value="creates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.000;exitY=0.500;exitDx=0;exitDy=0;entryX=1.000;entryY=0.518;entryDx=0;entryDy=0;dashed=1;endArrow=open;endFill=0;endSize=9;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ItemFactory" target="Item">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge_14" value="manages (1 .. *)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.000;exitY=0.500;exitDx=0;exitDy=0;entryX=0.860;entryY=0.000;entryDx=0;entryDy=0;startArrow=diamondThin;startFill=0;startSize=11;endArrow=none;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="AuctionManager" target="Item">
+        <mxCell id="edge_14" value="manages (0..*)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.000;exitY=0.500;exitDx=0;exitDy=0;entryX=0.860;entryY=0.000;entryDx=0;entryDy=0;startArrow=diamondThin;startFill=0;startSize=11;endArrow=none;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="AuctionManager" target="Item">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="984.0" y="193.0" />

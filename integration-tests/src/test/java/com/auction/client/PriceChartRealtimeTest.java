@@ -240,7 +240,11 @@ class PriceChartRealtimeTest {
                 ((Button) stage.getScene().lookup("#btnLoadAllHistory")).fire();
                 return null;
               });
-          awaitFx(() -> chartPointCount(stage) == 3);
+          awaitFx(
+              () -> ((Label) stage.getScene().lookup("#lblMessage"))
+                  .getText().startsWith("Đã tải toàn bộ 3 lượt"));
+          assertEquals(3, fx(() -> chartPointCount(stage)));
+          ClientWorkflowTest.screenshot(stage, "bid-history.png");
         } finally {
           fx(
               () -> {

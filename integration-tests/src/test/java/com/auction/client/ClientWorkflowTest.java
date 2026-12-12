@@ -583,7 +583,7 @@ class ClientWorkflowTest {
         .orElse(null);
   }
 
-  private static void screenshot(Stage stage, String filename) throws Exception {
+  static void screenshot(Stage stage, String filename) throws Exception {
     WritableImage image =
         fx(
             () -> {

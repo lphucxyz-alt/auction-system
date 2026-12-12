@@ -8,6 +8,6 @@
 
 File draw.io: [`04-vai-DE-client.drawio`](../docs/diagrams/04-vai-DE-client.drawio)
 
-* `App` quản lý `Stage` và chuyển màn hình giữa `LoginController`, `MainController`, `SellerController` và `AdminController`.
-* `AuctionRow / ViewModel` giữ dữ liệu hiển thị trên bảng và cập nhật theo `version`; `UiAlerts` hiển thị thông báo/hộp thoại xác nhận.
-* `AuctionConnection` chạy luồng đọc nền trên `Socket` và sử dụng các lớp giao thức trong `client.protocol` (`Message`, `JsonLines`, `MessageType`, `ErrorCode`).
+* `App` mở `login.fxml`. Sau khi đăng nhập, `LoginController` chọn màn hình theo vai. `ClientSession` giữ kết nối dùng chung.
+* `AuctionViewModel` giữ dữ liệu hiển thị trên bảng và cập nhật theo `version`; `UiAlerts` hiển thị thông báo/hộp thoại xác nhận.
+* `AuctionConnection` chạy luồng đọc nền trên `Socket` và dùng `JsonLines` cùng `Message` để nhận phản hồi và sự kiện. `MainController` cập nhật bảng lịch sử và `LineChart` trên luồng JavaFX.
