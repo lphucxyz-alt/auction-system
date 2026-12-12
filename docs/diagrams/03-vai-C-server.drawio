@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net" type="device">
   <diagram id="page-1" name="Vai-C-Server">
     <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1272" pageHeight="700" background="#FFFFFF">
@@ -35,7 +34,7 @@
         <mxCell id="Session_attrs" value="- Socket socket&lt;br&gt;- BlockingQueue&amp;lt;byte[]&amp;gt; output&lt;br&gt;- Set&amp;lt;String&amp;gt; subscriptions&lt;br&gt;- User user" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="Session">
           <mxGeometry y="28" width="276" height="82" as="geometry" />
         </mxCell>
-        <mxCell id="Session_methods" value="+ run(): void&lt;br&gt;+ dispatch(Message): JsonObject&lt;br&gt;+ send(Message): void&lt;br&gt;+ kick(String): void" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="Session">
+        <mxCell id="Session_methods" value="~ run(): void&lt;br&gt;~ dispatch(Message): JsonObject&lt;br&gt;~ send(Message): void&lt;br&gt;~ kick(String): void" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="Session">
           <mxGeometry y="110" width="276" height="82" as="geometry" />
         </mxCell>
         <mxCell id="Message" value="&lt;b&gt;Message&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;" vertex="1" parent="1">
@@ -59,7 +58,7 @@
         <mxCell id="MessageType" value="&lt;b&gt;MessageType&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;" vertex="1" parent="1">
           <mxGeometry x="368" y="566" width="224" height="104" as="geometry" />
         </mxCell>
-        <mxCell id="MessageType_attrs" value="&lt;u&gt;+ LOGIN, REGISTER, PLACE_BID&lt;/u&gt;&lt;br&gt;&lt;u&gt;+ SUBSCRIBE, NEW_BID&lt;/u&gt;&lt;br&gt;&lt;u&gt;+ AUCTION_FINISHED, KICKED_OUT&lt;/u&gt;" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="MessageType">
+        <mxCell id="MessageType_attrs" value="&lt;u&gt;+ LOGIN, REGISTER, PLACE_BID&lt;/u&gt;&lt;br&gt;&lt;u&gt;+ SUBSCRIBE, GET_HISTORY&lt;/u&gt;&lt;br&gt;&lt;u&gt;+ NEW_BID, AUCTION_FINISHED&lt;/u&gt;" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="MessageType">
           <mxGeometry y="28" width="224" height="64" as="geometry" />
         </mxCell>
         <mxCell id="MessageType_methods" value="" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="MessageType">
@@ -71,7 +70,7 @@
         <mxCell id="AuctionApplication" value="&lt;b&gt;AuctionApplication&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFCE8;strokeColor=#000000;strokeWidth=2;fontColor=#000000;" vertex="1" parent="1">
           <mxGeometry x="674" y="108" width="312" height="210" as="geometry" />
         </mxCell>
-        <mxCell id="AuctionApplication_attrs" value="- FileStore store&lt;br&gt;- UserService users&lt;br&gt;- Map&amp;lt;String, Auction&amp;gt; auctions&lt;br&gt;- boolean storageFailed" style="text;strokeColor=#000000;fillColor=#FFFCE8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="AuctionApplication">
+        <mxCell id="AuctionApplication_attrs" value="- FileStore store&lt;br&gt;- UserService userService&lt;br&gt;- Map&amp;lt;String, Auction&amp;gt; auctions&lt;br&gt;- boolean storageFailed" style="text;strokeColor=#000000;fillColor=#FFFCE8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="AuctionApplication">
           <mxGeometry y="28" width="312" height="82" as="geometry" />
         </mxCell>
         <mxCell id="AuctionApplication_methods" value="+ register(JsonObject): User&lt;br&gt;+ login(String, String): User&lt;br&gt;+ execute(User, String, JsonObject): JsonObject&lt;br&gt;+ tick(): void&lt;br&gt;+ addObserver(BiConsumer): void" style="text;strokeColor=#000000;fillColor=#FFFCE8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="AuctionApplication">
@@ -89,10 +88,10 @@
         <mxCell id="UserService" value="&lt;b&gt;UserService&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;" vertex="1" parent="1">
           <mxGeometry x="686" y="372" width="248" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="UserService_attrs" value="- Map&amp;lt;String, User&amp;gt; users" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="UserService">
+        <mxCell id="UserService_attrs" value="- UserDao userDao" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="UserService">
           <mxGeometry y="28" width="248" height="28" as="geometry" />
         </mxCell>
-        <mxCell id="UserService_methods" value="+ register(String, String, Role): User&lt;br&gt;+ login(String, String): User&lt;br&gt;+ getUsers(): List&amp;lt;User&amp;gt;" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="UserService">
+        <mxCell id="UserService_methods" value="+ register(String, String, Role): User&lt;br&gt;+ login(String, String): User" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="UserService">
           <mxGeometry y="56" width="248" height="64" as="geometry" />
         </mxCell>
         <mxCell id="PasswordHasher" value="&lt;b&gt;PasswordHasher&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;" vertex="1" parent="1">
@@ -146,7 +145,7 @@
         <mxCell id="edge_5" value="creates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1.000;exitY=0.500;exitDx=0;exitDy=0;entryX=0.000;entryY=0.162;entryDx=0;entryDy=0;dashed=1;endArrow=open;endFill=0;endSize=9;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ServerMain" target="AuctionApplication">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge_6" value="manages (1 .. 0..64)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.500;exitY=1.000;exitDx=0;exitDy=0;entryX=0.500;entryY=0.000;entryDx=0;entryDy=0;startArrow=diamondThin;startFill=1;startSize=11;endArrow=none;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="AuctionServer" target="Session">
+        <mxCell id="edge_6" value="0..64" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.500;exitY=1.000;exitDx=0;exitDy=0;entryX=0.500;entryY=0.000;entryDx=0;entryDy=0;startArrow=diamondThin;startFill=1;startSize=11;endArrow=none;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="AuctionServer" target="Session">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="edge_7" value="1 .. 1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1.000;exitY=0.200;exitDx=0;exitDy=0;entryX=0.000;entryY=0.600;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=9;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="AuctionServer" target="AuctionApplication">

@@ -1,11 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net" type="device">
   <diagram id="page-1" name="Vai-B-Auction">
     <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1166" pageHeight="682" background="#FFFFFF">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="NoteBridgeB" value="&lt;b&gt;Nối từ sơ đồ tổng (BDN7): mở rộng lớp Auction (kế thừa Entity, gắn Item từ Vai A)&lt;/b&gt;&lt;br&gt;Được AuctionApplication (Vai C) quản lý và gọi placeBid() / tick()." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=12;align=left;verticalAlign=top;spacingLeft=8;spacingTop=5;fillColor=#FFFDF2;strokeColor=#000000;fontColor=#000000;fontSize=11;" vertex="1" parent="1">
+        <mxCell id="NoteBridgeB" value="&lt;b&gt;Vai B · Vòng đời phiên và xử lý giá&lt;/b&gt;&lt;br&gt;AuctionApplication.tick() quản lý thời gian. Auction.placeBid() kiểm tra và ghi lượt đặt." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=12;align=left;verticalAlign=top;spacingLeft=8;spacingTop=5;fillColor=#FFFDF2;strokeColor=#000000;fontColor=#000000;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="38" y="20" width="600" height="48" as="geometry" />
         </mxCell>
         <mxCell id="Item" value="&amp;lt;&amp;lt;từ BDN7 - Vai A&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;&lt;i&gt;Item&lt;/i&gt;&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;dashed=1;fontColor=#000000;" vertex="1" parent="1">
@@ -121,7 +120,7 @@
         <mxCell id="edge_6" value="status (1)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.000;exitY=0.316;exitDx=0;exitDy=0;entryX=1.000;entryY=0.500;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=9;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="Auction" target="AuctionStatus">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge_7" value="history (1 .. *)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1.000;exitY=0.192;exitDx=0;exitDy=0;entryX=0.000;entryY=0.500;entryDx=0;entryDy=0;startArrow=diamondThin;startFill=1;startSize=11;endArrow=none;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="Auction" target="BidTransaction">
+        <mxCell id="edge_7" value="history (0..*)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1.000;exitY=0.192;exitDx=0;exitDy=0;entryX=0.000;entryY=0.500;entryDx=0;entryDy=0;startArrow=diamondThin;startFill=1;startSize=11;endArrow=none;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="Auction" target="BidTransaction">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="edge_8" value="notifies (*)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1.000;exitY=0.621;exitDx=0;exitDy=0;entryX=0.000;entryY=0.500;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=9;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="Auction" target="BidListener">
@@ -133,19 +132,19 @@
         <mxCell id="edge_10" value="throws" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.000;exitY=0.797;exitDx=0;exitDy=0;entryX=1.000;entryY=0.500;entryDx=0;entryDy=0;dashed=1;endArrow=open;endFill=0;endSize=9;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="Auction" target="AuctionException">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge_11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.500;exitY=0.000;exitDx=0;exitDy=0;entryX=0.300;entryY=1.000;entryDx=0;entryDy=0;endArrow=block;endFill=0;endSize=10;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="InvalidBidException" target="AuctionException">
+        <mxCell id="edge_11" value="throws" style="edgeStyle=orthogonalEdgeStyle;html=1;exitX=0.05;exitY=1;entryX=0.5;entryY=0;dashed=1;endArrow=open;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="Auction" target="InvalidBidException">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="100.0" y="602.0" />
-              <mxPoint x="105.2" y="602.0" />
+              <mxPoint x="365" y="596" />
+              <mxPoint x="365" y="612" />
+              <mxPoint x="100" y="612" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="edge_12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.500;exitY=0.000;exitDx=0;exitDy=0;entryX=0.800;entryY=1.000;entryDx=0;entryDy=0;endArrow=block;endFill=0;endSize=10;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="AuctionClosedException" target="AuctionException">
+        <mxCell id="edge_12" value="throws" style="edgeStyle=orthogonalEdgeStyle;html=1;exitX=0.19;exitY=1;entryX=1;entryY=0.5;dashed=1;endArrow=open;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="Auction" target="AuctionClosedException">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="258.0" y="602.0" />
-              <mxPoint x="217.2" y="602.0" />
+              <mxPoint x="420" y="646" />
             </Array>
           </mxGeometry>
         </mxCell>

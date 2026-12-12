@@ -39,6 +39,7 @@ import javafx.scene.Scene;
 import javafx.scene.chart.LineChart;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
@@ -239,7 +240,11 @@ class PriceChartRealtimeTest {
                 ((Button) stage.getScene().lookup("#btnLoadAllHistory")).fire();
                 return null;
               });
-          awaitFx(() -> chartPointCount(stage) == 3);
+          awaitFx(
+              () -> ((Label) stage.getScene().lookup("#lblMessage"))
+                  .getText().startsWith("Đã tải toàn bộ 3 lượt"));
+          assertEquals(3, fx(() -> chartPointCount(stage)));
+          ClientWorkflowTest.screenshot(stage, "bid-history.png");
         } finally {
           fx(
               () -> {
@@ -398,6 +403,31 @@ class PriceChartRealtimeTest {
                       && ((Label) stage.getScene().lookup("#lblDetailLeader"))
                           .getText()
                           .contains("bidder2"));
+          fx(
+              () -> {
+                Scene scene = stage.getScene();
+                Parent root = scene.getRoot();
+                Label description = (Label) scene.lookup("#lblDetailDesc");
+                description.setText("Mô tả sản phẩm dài. ".repeat(120));
+                root.resize(940, 380);
+                root.applyCss();
+                root.layout();
+                LineChart<?, ?> chart = (LineChart<?, ?>) scene.lookup("#priceChart");
+                assertTrue(chart.isVisible() && chart.getHeight() >= 170);
+                for (var point : chart.getData().getFirst().getData()) {
+                  assertTrue(point.getNode().isVisible());
+                  assertEquals(scene, point.getNode().getScene());
+                }
+                ScrollPane details = (ScrollPane) scene.lookup("#detailScroll");
+                double chartBottom = chart.localToScene(chart.getBoundsInLocal()).getMaxY();
+                assertTrue(
+                    chartBottom <= root.getLayoutBounds().getHeight()
+                        || (details != null
+                            && details.getContent().getLayoutBounds().getHeight()
+                                > details.getViewportBounds().getHeight()),
+                    "Chart outside the window without scrolling");
+                return null;
+              });
         } finally {
           fx(
               () -> {

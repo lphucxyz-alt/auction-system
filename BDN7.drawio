@@ -1,11 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net" type="device">
   <diagram id="page-1" name="Overview">
     <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1510" pageHeight="728" background="#FFFFFF">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="NoteDE" value="&lt;b&gt;Mở rộng Vai D &amp;amp; E (nhánh client-detail-ui):&lt;/b&gt;&lt;br&gt;+ ViewModel, UiAlerts, client.protocol, ..." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=12;align=left;verticalAlign=top;spacingLeft=8;spacingTop=5;fillColor=#FFFDF2;strokeColor=#000000;fontColor=#000000;fontSize=11;" vertex="1" parent="1">
+        <mxCell id="NoteDE" value="&lt;b&gt;Vai D và E · JavaFX / FXML&lt;/b&gt;&lt;br&gt;ClientSession, AuctionViewModel, LineChart" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=12;align=left;verticalAlign=top;spacingLeft=8;spacingTop=5;fillColor=#FFFDF2;strokeColor=#000000;fontColor=#000000;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="42" y="616" width="276" height="48" as="geometry" />
         </mxCell>
         <mxCell id="NoteC" value="&lt;b&gt;Mở rộng Vai C (nhánh spike/socket-echo):&lt;/b&gt;&lt;br&gt;+ Session, Message, JsonLines, PasswordHasher, ..." style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=12;align=left;verticalAlign=top;spacingLeft=8;spacingTop=5;fillColor=#FFFDF2;strokeColor=#000000;fontColor=#000000;fontSize=11;" vertex="1" parent="1">
@@ -32,7 +31,7 @@
         <mxCell id="LoginController_attrs" value="" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="LoginController">
           <mxGeometry y="28" width="130" height="12" as="geometry" />
         </mxCell>
-        <mxCell id="LoginController_methods" value="+ login(): void&lt;br&gt;+ register(): void" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="LoginController">
+        <mxCell id="LoginController_methods" value="- handleLogin(…)&lt;br&gt;- handleRegister(…)" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=9;" vertex="1" parent="LoginController">
           <mxGeometry y="40" width="130" height="46" as="geometry" />
         </mxCell>
         <mxCell id="MainController" value="&lt;b&gt;MainController&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFCE8;strokeColor=#000000;strokeWidth=2;fontColor=#000000;" vertex="1" parent="1">
@@ -41,7 +40,7 @@
         <mxCell id="MainController_attrs" value="" style="text;strokeColor=#000000;fillColor=#FFFCE8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="MainController">
           <mxGeometry y="28" width="130" height="12" as="geometry" />
         </mxCell>
-        <mxCell id="MainController_methods" value="+ bid(): void&lt;br&gt;+ refresh(): void&lt;br&gt;..." style="text;strokeColor=#000000;fillColor=#FFFCE8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="MainController">
+        <mxCell id="MainController_methods" value="- handlePlaceBid(…)&lt;br&gt;- handleRefresh(…)" style="text;strokeColor=#000000;fillColor=#FFFCE8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=9;" vertex="1" parent="MainController">
           <mxGeometry y="40" width="130" height="64" as="geometry" />
         </mxCell>
         <mxCell id="SellerController" value="&lt;b&gt;SellerController&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;" vertex="1" parent="1">
@@ -50,7 +49,7 @@
         <mxCell id="SellerController_attrs" value="" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="SellerController">
           <mxGeometry y="28" width="130" height="12" as="geometry" />
         </mxCell>
-        <mxCell id="SellerController_methods" value="+ createItem(): void&lt;br&gt;+ start(): void" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="SellerController">
+        <mxCell id="SellerController_methods" value="- handleCreateAuction(…)&lt;br&gt;- handleStartAuction(…)" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=9;" vertex="1" parent="SellerController">
           <mxGeometry y="40" width="130" height="46" as="geometry" />
         </mxCell>
         <mxCell id="AdminController" value="&lt;b&gt;AdminController&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1;fontColor=#000000;" vertex="1" parent="1">
@@ -59,7 +58,7 @@
         <mxCell id="AdminController_attrs" value="" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="AdminController">
           <mxGeometry y="28" width="130" height="12" as="geometry" />
         </mxCell>
-        <mxCell id="AdminController_methods" value="+ listUsers(): void&lt;br&gt;+ cancel(): void" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="AdminController">
+        <mxCell id="AdminController_methods" value="- loadUsersFromServer()&lt;br&gt;- handleCancelAuction(…)" style="text;strokeColor=#000000;fillColor=#FFFFFF;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=9;" vertex="1" parent="AdminController">
           <mxGeometry y="40" width="130" height="46" as="geometry" />
         </mxCell>
         <mxCell id="AuctionConnection" value="&lt;b&gt;AuctionConnection&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFCE8;strokeColor=#000000;strokeWidth=2;fontColor=#000000;" vertex="1" parent="1">
@@ -86,7 +85,7 @@
         <mxCell id="AuctionServer_attrs" value="- Set&amp;lt;Session&amp;gt; sessions" style="text;strokeColor=#000000;fillColor=#FFFCE8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="AuctionServer">
           <mxGeometry y="28" width="234" height="28" as="geometry" />
         </mxCell>
-        <mxCell id="AuctionServer_methods" value="+ start(): void&lt;br&gt;+ broadcast(String, Auction): void&lt;br&gt;..." style="text;strokeColor=#000000;fillColor=#FFFCE8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="AuctionServer">
+        <mxCell id="AuctionServer_methods" value="+ start(): void&lt;br&gt;+ getPort(): int&lt;br&gt;+ close(): void" style="text;strokeColor=#000000;fillColor=#FFFCE8;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="AuctionServer">
           <mxGeometry y="56" width="234" height="64" as="geometry" />
         </mxCell>
         <mxCell id="AuctionApplication" value="&lt;b&gt;AuctionApplication&lt;/b&gt;" style="swimlane;fontStyle=0;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=28;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;whiteSpace=wrap;html=1;fillColor=#FFFCE8;strokeColor=#000000;strokeWidth=2;fontColor=#000000;" vertex="1" parent="1">
@@ -220,14 +219,6 @@
             <Array as="points">
               <mxPoint x="147.8" y="122.0" />
               <mxPoint x="107.0" y="122.0" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="edge_2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.700;exitY=1.000;exitDx=0;exitDy=0;entryX=0.500;entryY=0.000;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=9;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="App" target="MainController">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="206.2" y="122.0" />
-              <mxPoint x="253.0" y="122.0" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -410,13 +401,10 @@
         <mxCell id="edge_26" value="creates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.000;exitY=0.500;exitDx=0;exitDy=0;entryX=1.000;entryY=0.439;entryDx=0;entryDy=0;dashed=1;endArrow=open;endFill=0;endSize=9;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ItemFactory" target="Item">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge_27" value="manages (1 .. *)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1.000;exitY=0.500;exitDx=0;exitDy=0;entryX=0.000;entryY=0.583;entryDx=0;entryDy=0;startArrow=diamondThin;startFill=0;startSize=11;endArrow=none;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="AuctionManager" target="Auction">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
         <mxCell id="edge_28" value="sells (1 .. 1)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.206;exitY=0.000;exitDx=0;exitDy=0;entryX=0.105;entryY=1.000;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=9;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="Auction" target="Item">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge_29" value="history (1 .. *)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1.000;exitY=0.327;exitDx=0;exitDy=0;entryX=0.000;entryY=0.500;entryDx=0;entryDy=0;startArrow=diamondThin;startFill=1;startSize=11;endArrow=none;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="Auction" target="BidTransaction">
+        <mxCell id="edge_29" value="0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1.000;exitY=0.327;exitDx=0;exitDy=0;entryX=0.000;entryY=0.500;entryDx=0;entryDy=0;startArrow=diamondThin;startFill=1;startSize=11;endArrow=none;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="Auction" target="BidTransaction">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="edge_30" value="notifies (*)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.500;exitY=1.000;exitDx=0;exitDy=0;entryX=0.500;entryY=0.000;entryDx=0;entryDy=0;endArrow=open;endFill=0;endSize=9;strokeColor=#000000;fontSize=11;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="Auction" target="BidListener">
@@ -447,6 +435,17 @@
             <Array as="points">
               <mxPoint x="1032.0" y="652.8" />
               <mxPoint x="1032.0" y="574.4" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_2" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.42;dashed=1;endArrow=open;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="LoginController" target="MainController">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_27" value="0..*" style="edgeStyle=orthogonalEdgeStyle;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.79;startArrow=diamondThin;startFill=0;endArrow=none;strokeColor=#000000;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="AuctionManager" target="Item">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1030" y="525" />
+              <mxPoint x="1030" y="278" />
             </Array>
           </mxGeometry>
         </mxCell>
